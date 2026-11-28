@@ -50,14 +50,20 @@ int SDL_main(int argc, char** argv) {
     mobile_screen_height = mode.w > mode.h ? mode.h : mode.w;
   }
 
-  // The game files and the player's settings live in the app's folder on the shared storage
-  // (Android/data/<app>/files), which adb and file managers can reach without permissions:
+  // The game files and the player's settings live in one folder, by default the app's folder
+  // on the shared storage (Android/data/<app>/files):
   // game/main, game/mainta, game/maintt hold the .pk3 files; home/ the configs and saves.
-  const char* ext = SDL_AndroidGetExternalStoragePath();
+  // The launcher passes the root it uses (GameData.root: this folder, or OpenMoHAA on the
+  // internal storage if the player moved the files there) as "+set rp_root <path>".
+  const char* ext = NULL;
+  for(int i = 3; i < argc; i++)
+    if(!strcmp(argv[i - 2], "+set") && !strcmp(argv[i - 1], "rp_root")) ext = argv[i];
+  if(ext == NULL) ext = SDL_AndroidGetExternalStoragePath();
   if(ext == NULL) ext = SDL_AndroidGetInternalStoragePath();
   static char basePath[PATH_MAX], homePath[PATH_MAX];
   snprintf(basePath, sizeof(basePath), "%s/game", ext);
   snprintf(homePath, sizeof(homePath), "%s/home", ext);
+  mkdir(ext, 0755);
   mkdir(basePath, 0755);
   mkdir(homePath, 0755);
   setenv("HOME", homePath, 1);

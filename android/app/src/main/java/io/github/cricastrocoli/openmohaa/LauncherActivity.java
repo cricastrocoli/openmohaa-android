@@ -42,6 +42,7 @@ public class LauncherActivity extends Activity {
     private static final int REQ_IMPORT_FILE = 3;
     private static final int REQ_SAVES = 4;
     private static final int REQ_EXPORT_SAVES = 5;
+    private static final int REQ_STORAGE = 6;
 
     // Colours.
     private static final int INK = Color.rgb(236, 231, 214);         // text on dark
@@ -76,6 +77,9 @@ public class LauncherActivity extends Activity {
     private TextView captureView;
     // Files page, while importing.
     private boolean importing;
+    // Sent to Android's settings for the storage permission, to move the files on return.
+    private boolean askedShared;
+    private boolean lostShared;  // the notice that the permission is gone was shown
     private TextView importText;
     private ProgressBar importBar;
 
@@ -211,6 +215,14 @@ public class LauncherActivity extends Activity {
         super.onResume();
         hideSystemBars();
         if (!importing) refreshStatus();
+        if (askedShared) {
+            askedShared = false;
+            if (GameData.sharedAllowed(this)) moveFiles(true);
+            else if (page == Page.FILES && importText != null) importText.setText(R.string.location_denied);
+        } else if (prefs.sharedStorage() && !GameData.sharedAllowed(this) && !lostShared && !importing) {
+            lostShared = true;
+            sharedPermissionLost();
+        }
         // Back from Android's confirmation without the update (cancelled; it doesn't always
         // say so): the notice offers it again.
         if (updating && confirmShown) {
@@ -681,6 +693,29 @@ public class LauncherActivity extends Activity {
         focusable(exportRow, new TextView[]{el}, v -> { if (!importing) pickExportFile(); });
         list.addView(exportRow, listItem());
 
+        // Where the files are: the app's folder (Android/data, hidden from file managers since
+        // Android 11) or OpenMoHAA on the internal storage.
+        boolean shared = prefs.sharedStorage() && GameData.sharedAllowed(this);
+        LinearLayout whereRow = row();
+        whereRow.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TextView wl = text("⇄  " + getString(R.string.files_location,
+                getString(shared ? R.string.files_location_shared : R.string.files_location_app)), 17, GOLD, true);
+        whereRow.addView(wl);
+        focusable(whereRow, new TextView[]{wl}, v -> { if (!importing) chooseLocation(); });
+        list.addView(whereRow, listItem());
+
+        // The same files through Android's Files app (FilesProvider), wherever they are.
+        LinearLayout openRow = row();
+        openRow.setPadding(dp(18), dp(14), dp(18), dp(14));
+        TextView ol = text("▤  " + getString(R.string.files_open), 17, GOLD, true);
+        openRow.addView(ol);
+        focusable(openRow, new TextView[]{ol}, v -> openInFiles());
+        list.addView(openRow, listItem());
+        TextView where = text(getString(R.string.files_location_desc,
+                shared ? GameData.SHARED_FOLDER : "Android/data/" + getPackageName()), 14, INK_DIM, false);
+        where.setPadding(dp(18), dp(4), 0, dp(8));
+        list.addView(where);
+
         importBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         importBar.setMax(1000);
         importBar.setVisibility(importing ? View.VISIBLE : View.GONE);
@@ -691,6 +726,110 @@ public class LauncherActivity extends Activity {
         defaultFocus = fileRow;
         fileRow.requestFocus();
         return scroll(list);
+    }
+
+    // ---- Where the files are ----------------------------------------------------------------
+
+    private void chooseLocation() {
+        boolean shared = prefs.sharedStorage() && GameData.sharedAllowed(this);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.location_title)
+                .setMessage(shared ? R.string.location_to_app : R.string.location_to_shared)
+                .setPositiveButton(R.string.location_move, (d, w) -> {
+                    if (shared) moveFiles(false);
+                    else if (GameData.sharedAllowed(this)) moveFiles(true);
+                    else askSharedPermission();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void askSharedPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            askedShared = true;
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                } catch (Exception e2) {
+                    askedShared = false;
+                    if (importText != null) importText.setText(R.string.location_denied);
+                }
+            }
+        } else {
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQ_STORAGE) return;
+        if (GameData.sharedAllowed(this)) moveFiles(true);
+        else if (importText != null) importText.setText(R.string.location_denied);
+    }
+
+    // The files are on the internal storage, but the permission was taken away: give it back,
+    // or go back to the app's folder (what is in OpenMoHAA stays there).
+    private void sharedPermissionLost() {
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.location_lost_title)
+                .setMessage(R.string.location_lost)
+                .setPositiveButton(R.string.location_grant, (d, w) -> askSharedPermission())
+                .setNegativeButton(R.string.location_use_app, (d, w) -> {
+                    prefs.setSharedStorage(false);
+                    showPage(page);
+                })
+                .setCancelable(false)
+                .show();
+    }
+
+    private void moveFiles(boolean toShared) {
+        java.io.File from = toShared ? GameData.appRoot(this) : GameData.sharedRoot();
+        java.io.File to = toShared ? GameData.sharedRoot() : GameData.appRoot(this);
+        importing = true;
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        showPage(Page.FILES);
+        importBar.setVisibility(View.VISIBLE);
+        new Thread(() -> {
+            String err = GameData.moveRoot(from, to, (done, total, file) -> ui.post(() -> {
+                int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                if (importBar != null) importBar.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
+                if (importText != null) importText.setText(getString(R.string.location_moving, pct) + "\n" + file);
+            }));
+            if (err == null) prefs.setSharedStorage(toShared);
+            ui.post(() -> {
+                importing = false;
+                getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                showPage(Page.FILES);
+                importText.setText(err == null ? getString(R.string.location_done,
+                        toShared ? GameData.SHARED_FOLDER : "Android/data/" + getPackageName())
+                        : getString(R.string.location_error, err));
+                loadBackground();
+            });
+        }, "move").start();
+    }
+
+    private void openInFiles() {
+        Uri root = android.provider.DocumentsContract.buildRootUri(FilesProvider.AUTHORITY, FilesProvider.ROOT_ID);
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(root, android.provider.DocumentsContract.Root.MIME_TYPE_ITEM);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            Uri doc = android.provider.DocumentsContract.buildDocumentUri(FilesProvider.AUTHORITY, FilesProvider.ROOT_ID);
+            Intent j = new Intent(Intent.ACTION_VIEW);
+            j.setDataAndType(doc, android.provider.DocumentsContract.Document.MIME_TYPE_DIR);
+            j.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try {
+                startActivity(j);
+            } catch (Exception e2) {
+                if (importText != null) importText.setText(R.string.files_open_none);
+            }
+        }
     }
 
     private void pickSaves() {
@@ -956,7 +1095,12 @@ public class LauncherActivity extends Activity {
 
     private void play() {
         Intent i = new Intent(this, CreditsActivity.class);
-        i.putExtra(GameActivity.EXTRA_ARGS, prefs.gameArguments(screenW, screenH));
+        // The game's arguments, then where its files are (see android_glue.c).
+        java.util.List<String> args = new java.util.ArrayList<>(java.util.Arrays.asList(prefs.gameArguments(screenW, screenH)));
+        args.add("+set");
+        args.add("rp_root");
+        args.add(GameData.root(this).getAbsolutePath());
+        i.putExtra(GameActivity.EXTRA_ARGS, args.toArray(new String[0]));
         int[] r = prefs.renderSize(screenW, screenH);
         i.putExtra(GameActivity.EXTRA_WIDTH, r[0]);
         i.putExtra(GameActivity.EXTRA_HEIGHT, r[1]);

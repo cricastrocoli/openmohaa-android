@@ -151,4 +151,23 @@
     <string name="update_downloading">Baixando a versão %1$s… %2$d%%</string>
     <string name="update_ready">Versão %1$s baixada: confirme a atualização</string>
     <string name="update_failed">Não foi possível instalar a atualização aqui. Abrindo a página dela para baixar…</string>
+    <string name="files_location">Arquivos em: %1$s</string>
+    <string name="files_location_app">pasta do app</string>
+    <string name="files_location_shared">armazenamento interno (OpenMoHAA)</string>
+    <string name="files_open">Abrir os arquivos no app Arquivos do Android</string>
+    <string name="files_location_desc">O jogo, os mods, as configurações e os saves estão em %1$s. O app Arquivos do Android também mostra tudo em “OpenMoHAA”, no menu lateral, onde quer que estejam. Do Android 11 em diante, os gerenciadores de arquivos não alcançam a pasta do app (Android/data); mova os arquivos para o armazenamento interno para acessá-los de qualquer gerenciador.</string>
+    <string name="files_open_none">Nenhum app conseguiu abrir os arquivos. Procure “OpenMoHAA” no menu lateral do app Arquivos do Android.</string>
+    <string name="provider_summary">Jogo, mods, configurações e saves</string>
+    <string name="location_title">Onde ficam os arquivos</string>
+    <string name="location_to_shared">Mover o jogo, os mods, as configurações e os saves para a pasta OpenMoHAA no armazenamento interno? Lá qualquer gerenciador de arquivos alcança, e os arquivos ficam mesmo se o app for desinstalado.\n\nO Android vai pedir para permitir o acesso a todos os arquivos; o app só usa a pasta OpenMoHAA dele. A mudança leva de segundos a alguns minutos.</string>
+    <string name="location_to_app">Mover o jogo, os mods, as configurações e os saves de volta para a pasta do app (Android/data)? Do Android 11 em diante os gerenciadores de arquivos não alcançam essa pasta, e os arquivos são apagados se o app for desinstalado.</string>
+    <string name="location_move">Mover</string>
+    <string name="location_moving">Movendo os arquivos… %1$d%%</string>
+    <string name="location_done">Pronto: os arquivos estão em %1$s.</string>
+    <string name="location_error">A mudança parou: %1$s. Nada se perdeu; escolha a opção de novo para terminar.</string>
+    <string name="location_denied">O acesso aos arquivos não foi permitido, então eles continuam na pasta do app.</string>
+    <string name="location_lost_title">Sem acesso aos arquivos</string>
+    <string name="location_lost">Os arquivos do jogo estão na pasta OpenMoHAA do armazenamento interno, mas o app não tem mais permissão para acessá-la. Permita de novo, ou use a pasta do app (o que está em OpenMoHAA continua lá).</string>
+    <string name="location_grant">Permitir</string>
+    <string name="location_use_app">Usar a pasta do app</string>
 </resources>

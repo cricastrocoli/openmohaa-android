@@ -58,6 +58,12 @@
     <!-- if you want to capture audio, uncomment this. -->
     <!-- <uses-permission android:name="android.permission.RECORD_AUDIO" /> -->
 
+    <!-- Storage: only if the player moves the game's files to OpenMoHAA on the internal
+         storage, where any file manager reaches them (GameData.root). Android 11 and later ask
+         for "access to all files"; Android 8 to 10 for the storage permission. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+
     <!-- Create a Java class extending SDLActivity and place it in a
          directory under app/src/main/java matching the package, e.g. app/src/main/java/com/gamemaker/game/MyGame.java
  
@@ -72,7 +78,19 @@
         android:theme="@style/AppTheme"
         android:hardwareAccelerated="true"
         android:appCategory="game"
+        android:requestLegacyExternalStorage="true"
         android:isGame="true" >
+
+        <!-- The app's files as a storage location in Android's Files app (FilesProvider). -->
+        <provider android:name="io.github.cricastrocoli.openmohaa.FilesProvider"
+            android:authorities="io.github.cricastrocoli.openmohaa.files"
+            android:grantUriPermissions="true"
+            android:exported="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter>
+                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+            </intent-filter>
+        </provider>
 
         <!-- Example of setting SDL hints from AndroidManifest.xml:
         <meta-data android:name="SDL_ENV.SDL_ACCELEROMETER_AS_JOYSTICK" android:value="0"/>

@@ -5,6 +5,8 @@ import android.content.Context;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.provider.DocumentsContract;
 
 import java.io.File;
@@ -19,8 +21,14 @@ import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-// The game's files: where they go (Android/data/<app>/files/game, as the engine expects),
-// what is there, importing them from a folder the player picks, and pictures from them.
+// The game's files: where they go, what is there, importing them from a folder the player
+// picks, and pictures from them.
+//
+// Everything lives under one folder, the root: game/ holds each game's data folder (main,
+// mainta, maintt), home/ the player's settings, saves and mods. The root is the app's own
+// folder (Android/data/<app>/files) unless the player moved it to OpenMoHAA on the internal
+// storage, where any file manager reaches it (Android 11 and later hide Android/data); that
+// needs the permission to manage all files, and without it the app's folder is used.
 public final class GameData {
     // Data folders of Allied Assault, Spearhead and Breakthrough, and a file each must have.
     public static final String[] FOLDERS = {"main", "mainta", "maintt"};
@@ -28,8 +36,103 @@ public final class GameData {
 
     private GameData() {}
 
+    public static final String SHARED_FOLDER = "OpenMoHAA";
+    // The folders under the root that hold the player's files (what a move takes along).
+    static final String[] ROOT_FOLDERS = {"game", "home"};
+
+    public static File appRoot(Context c) {
+        File f = c.getExternalFilesDir(null);
+        return f != null ? f : c.getFilesDir();
+    }
+
+    public static File sharedRoot() {
+        return new File(Environment.getExternalStorageDirectory(), SHARED_FOLDER);
+    }
+
+    // Whether the app may use a folder of its own on the internal storage.
+    public static boolean sharedAllowed(Context c) {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return c.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    // Where the files are now.
+    public static File root(Context c) {
+        return new Prefs(c).sharedStorage() && sharedAllowed(c) ? sharedRoot() : appRoot(c);
+    }
+
     public static File gameDir(Context c) {
-        return new File(c.getExternalFilesDir(null), "game");
+        return new File(root(c), "game");
+    }
+
+    public static File homeDir(Context c) {
+        return new File(root(c), "home");
+    }
+
+    // Moves the player's files from one root to the other, file by file (a rename where
+    // Android allows it, else a copy and delete, so the move needs little free space). Where
+    // a file is on both sides (a folder left by an earlier install), the newer one stays.
+    // Returns null when done, or what stopped it; a move can simply be run again.
+    public static String moveRoot(File from, File to, Progress progress) {
+        List<File> files = new ArrayList<>();
+        for (String f : ROOT_FOLDERS) listFiles(new File(from, f), files);
+        long total = 0;
+        for (File f : files) total += f.length();
+        long done = 0;
+        byte[] buf = new byte[1 << 20];
+        String base = from.getAbsolutePath() + "/";
+        try {
+            for (File src : files) {
+                String rel = src.getAbsolutePath().substring(base.length());
+                File dst = new File(to, rel);
+                File parent = dst.getParentFile();
+                if (parent != null && !parent.isDirectory() && !parent.mkdirs())
+                    throw new IOException("mkdir " + parent);
+                long size = src.length();
+                if (progress != null) progress.update(done, total, rel);
+                if (dst.exists() && dst.lastModified() >= src.lastModified()) {
+                    if (!src.delete()) throw new IOException("delete " + src);
+                } else if (!src.renameTo(dst)) {
+                    File part = new File(dst.getPath() + ".moving");
+                    try (InputStream in = new java.io.FileInputStream(src);
+                         OutputStream out = new FileOutputStream(part)) {
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            done += n;
+                            if (progress != null && (done & ((8 << 20) - 1)) < n) progress.update(done, total, rel);
+                        }
+                    }
+                    part.setLastModified(src.lastModified());
+                    if (dst.exists() && !dst.delete()) throw new IOException("delete " + dst);
+                    if (!part.renameTo(dst)) throw new IOException("rename " + part);
+                    if (!src.delete()) throw new IOException("delete " + src);
+                    done -= size;
+                }
+                done += size;
+            }
+            for (String f : ROOT_FOLDERS) removeEmptyDirs(new File(from, f));
+            for (String f : ROOT_FOLDERS) new File(to, f).mkdirs();
+            if (progress != null) progress.update(total, total, "");
+            return null;
+        } catch (IOException e) {
+            return e.getMessage() != null ? e.getMessage() : e.toString();
+        }
+    }
+
+    private static void listFiles(File dir, List<File> out) {
+        File[] kids = dir.listFiles();
+        if (kids == null) return;
+        for (File k : kids) {
+            if (k.isDirectory()) listFiles(k, out);
+            else out.add(k);
+        }
+    }
+
+    private static void removeEmptyDirs(File dir) {
+        File[] kids = dir.listFiles();
+        if (kids != null) for (File k : kids) if (k.isDirectory()) removeEmptyDirs(k);
+        dir.delete();  // only goes when empty
     }
 
     // Whether each game's files are there.
@@ -295,7 +398,7 @@ public final class GameData {
     public static final String OFF = ".off";
 
     public static File modsDir(Context c, int game) {
-        return new File(new File(c.getExternalFilesDir(null), "home"), FOLDERS[game]);
+        return new File(homeDir(c), FOLDERS[game]);
     }
 
     public static List<File> mods(Context c, int game) {

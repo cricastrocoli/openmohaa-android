@@ -162,4 +162,23 @@
     <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
     <string name="update_ready">Version %1$s downloaded: confirm the update</string>
     <string name="update_failed">The update could not be installed here. Opening its page to download it…</string>
+    <string name="files_location">Files in: %1$s</string>
+    <string name="files_location_app">app folder</string>
+    <string name="files_location_shared">internal storage (OpenMoHAA)</string>
+    <string name="files_open">Open the files in Android\'s Files app</string>
+    <string name="files_location_desc">The game, mods, configs and saves are in %1$s. Android\'s Files app also lists them under “OpenMoHAA” in its side menu, wherever they are. On Android 11 and later, file managers can\'t reach the app folder (Android/data); move the files to the internal storage to reach them from any file manager.</string>
+    <string name="files_open_none">No app could open the files. Look for “OpenMoHAA” in the side menu of Android\'s Files app.</string>
+    <string name="provider_summary">Game, mods, configs and saves</string>
+    <string name="location_title">Where the files are</string>
+    <string name="location_to_shared">Move the game, mods, configs and saves to the OpenMoHAA folder on the internal storage? Any file manager can reach it there, and the files stay if the app is uninstalled.\n\nAndroid will ask you to allow access to all files; the app only uses its OpenMoHAA folder. Moving takes from seconds to a few minutes.</string>
+    <string name="location_to_app">Move the game, mods, configs and saves back to the app folder (Android/data)? File managers can\'t reach it on Android 11 and later, and the files are deleted if the app is uninstalled.</string>
+    <string name="location_move">Move</string>
+    <string name="location_moving">Moving the files… %1$d%%</string>
+    <string name="location_done">Done: the files are in %1$s.</string>
+    <string name="location_error">The move stopped: %1$s. Nothing was lost; choose the option again to finish it.</string>
+    <string name="location_denied">Access to the files wasn\'t allowed, so they stay in the app folder.</string>
+    <string name="location_lost_title">Access to the files is gone</string>
+    <string name="location_lost">The game\'s files are in the OpenMoHAA folder on the internal storage, but the app is no longer allowed to reach it. Allow it again, or use the app folder (the files in OpenMoHAA stay there).</string>
+    <string name="location_grant">Allow</string>
+    <string name="location_use_app">Use the app folder</string>
 </resources>

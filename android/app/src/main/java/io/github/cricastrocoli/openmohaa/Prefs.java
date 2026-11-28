@@ -116,6 +116,11 @@ public final class Prefs {
     public int gyro() { return clamp(p.getInt("gyroMode", GyroAim.AUTO), GyroAim.SENSITIVITY.length); }
     public void setGyro(int v) { p.edit().putInt("gyroMode", v).apply(); }
 
+    // The files on the internal storage (OpenMoHAA) rather than in the app's folder: see
+    // GameData.root.
+    public boolean sharedStorage() { return p.getBoolean("sharedStorage", false); }
+    public void setSharedStorage(boolean b) { p.edit().putBoolean("sharedStorage", b).commit(); }
+
     public int graphics() { return clamp(p.getInt("graphics", 0), GRAPHICS.length); }
     public boolean hasGraphics() { return p.contains("graphics"); }
     public void setGraphics(int g) { p.edit().putInt("graphics", g).apply(); }
