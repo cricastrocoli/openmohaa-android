@@ -14,21 +14,25 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.0.
+🆕 marks what's new in 2.1.
 
-- 🆕 **Online and LAN multiplayer**: browse the internet servers (over 200 listed), join a
+- 🆕 **Game files you can reach**: the app's files show up as "OpenMoHAA" in Android's Files
+  app, and you can move them to an OpenMoHAA folder on the internal storage, where any file
+  manager reaches them (Android 11 and later hide Android/data).
+- 🆕 **Iron sight mods look right**: the weapon is no longer cut off when you aim.
+- **Online and LAN multiplayer**: browse the internet servers (over 200 listed), join a
   match, or host one on your local network for another device.
-- 🆕 **Aim assist** (campaign only, optional): the crosshair slows down and follows an enemy
+- **Aim assist** (campaign only, optional): the crosshair slows down and follows an enemy
   when it passes over one, with a light nudge toward the chest. You still do the aiming. On the truck's machine gun it
   holds on more strongly, at short range; fixed machine guns get none.
-- 🆕 **Gyro aiming**: turn or tilt the device to aim. On by default when there's no
+- **Gyro aiming**: turn or tilt the device to aim. On by default when there's no
   controller.
-- 🆕 **Aspect ratio**: widescreen, **menus in 4:3** (menus and videos unstretched, play in
+- **Aspect ratio**: widescreen, **menus in 4:3** (menus and videos unstretched, play in
   widescreen) or 4:3, like the original on a CRT.
-- 🆕 **Graphics presets** (low to very high), a **bigger HUD** for small screens and a
+- **Graphics presets** (low to very high), a **bigger HUD** for small screens and a
   **scanline filter**.
-- 🆕 **Export saved games** to carry them to another device or a PC.
-- 🆕 **On-screen keyboard** in the game (Select + Start, or a button with touch controls), for
+- **Export saved games** to carry them to another device or a PC.
+- **On-screen keyboard** in the game (Select + Start, or a button with touch controls), for
   player names, server addresses and the console.
 - **Install straight from the GOG installer, on the device.** Download the Windows installer
   (the `setup_….exe` and its `.bin` files), pick them in the launcher, done: the app extracts
@@ -58,7 +62,7 @@ computer needed.
 
 ## Multiplayer
 
-🆕 The game's own multiplayer menus work: **Join Internet Game** lists the servers from the
+The game's own multiplayer menus work: **Join Internet Game** lists the servers from the
 community master servers (the original GameSpy ones are long gone), and **Join LAN Game**
 finds matches on your network. To host one, use **Start Game** in the multiplayer room and
 leave **Dedicated server** unticked (a dedicated server has no player, so on a handheld the
@@ -108,8 +112,14 @@ Everything below was made for this Android version:
 - **Import saved games** from a PC or another device: the `.sav` files (with their `.ssv`
   and `.tga`), or a `.zip` of the `save` folder. A zip's `main`, `mainta` or `maintt` folders
   send each save to the right game.
-- 🆕 **Export saved games**: every campaign's saves in one `.zip`, saved where you choose. It
+- **Export saved games**: every campaign's saves in one `.zip`, saved where you choose. It
   imports on another device, or unpacks into OpenMoHAA's folder on a PC.
+- 🆕 **Where the files are**: in the app's folder (Android/data) by default, or in
+  `OpenMoHAA` on the internal storage, where any file manager reaches them and they stay if
+  the app is uninstalled. Moving there asks for access to all files (the app only uses its
+  OpenMoHAA folder); you can move them back the same way.
+- 🆕 **Open the files in Android's Files app**: the game, mods, configs and saves are listed
+  under "OpenMoHAA" in its side menu, wherever they are, to copy, edit or delete.
 
 ### Settings
 
@@ -120,25 +130,25 @@ Everything below was made for this Android version:
 | Game | Allied Assault, Spearhead, Breakthrough (the installed ones) |
 | **Video** | |
 | Resolution | Native, or 900, 720 or 540 lines (the width follows the screen's shape) |
-| 🆕 Aspect ratio | Widescreen, **menus in 4:3**, 4:3 (4:3 screens start on 4:3) |
-| 🆕 Graphics quality | Custom (the game's menus), low, medium, **high**, very high |
+| Aspect ratio | Widescreen, **menus in 4:3**, 4:3 (4:3 screens start on 4:3) |
+| Graphics quality | Custom (the game's menus), low, medium, **high**, very high |
 | Frame rate | 30, **60** (default), 90, **120**, unlimited |
-| 🆕 HUD size | 100%, **125%** (default), 150% |
-| 🆕 Scanline filter | **Off**, light, medium, strong |
+| HUD size | 100%, **125%** (default), 150% |
+| Scanline filter | **Off**, light, medium, strong |
 | **Gameplay** | |
-| 🆕 Aim assist | On / **off** (campaign only) |
+| Aim assist | On / **off** (campaign only) |
 | Aim speed | 50% to 150% |
-| 🆕 Gyro aiming | **Automatic** (medium without a controller, off with one), off, low, medium, high |
+| Gyro aiming | **Automatic** (medium without a controller, off with one), off, low, medium, high |
 | Invert vertical aim | On / off |
 | Reload the rifle at any time | On / **off** (default) |
 
-- 🆕 **Aim speed feels the same on any screen shape**: the game shows more to the sides on
+- **Aim speed feels the same on any screen shape**: the game shows more to the sides on
   wider screens, so the turn rate is adjusted for the picture's aspect ratio (16:9 being the
   reference).
-- 🆕 **Graphics presets** set texture detail and filtering, level of detail, shadows,
+- **Graphics presets** set texture detail and filtering, level of detail, shadows,
   effects, decals and smoke. A new install starts on High (the game's defaults); if you
   already played, Custom keeps what you set in the game's own menus.
-- 🆕 **Menus in 4:3**: the game's menus and videos were drawn for 4:3 and stretched on wide
+- **Menus in 4:3**: the game's menus and videos were drawn for 4:3 and stretched on wide
   screens; this draws them in a 4:3 area with black sides, and play stays widescreen.
 
 ![The main menu in 4:3 on a widescreen Retroid Pocket 6](docs/screenshots/menus-43.jpg)
@@ -168,7 +178,7 @@ Defaults (every button can be changed on the **Controls** page):
 | Start | Menu |
 | Select | Objectives |
 | Select + LB / Select + RB | Quick save / quick load |
-| 🆕 Select + Start | On-screen keyboard (open / close) |
+| Select + Start | On-screen keyboard (open / close) |
 | Android Back button | Menu |
 
 Crouch and walk are **toggles** rather than held, which is easier on a handheld.
@@ -190,9 +200,11 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
 
 ### Fixes in the game
 
-- 🆕 Online play: the server browser no longer crashes the game, and it lists servers again.
-- 🆕 Switching a mod off really turns it off (the engine kept loading switched-off files).
-- 🆕 The HUD on 4:3 screens is the same size as on 16:9 ones.
+- 🆕 The weapon in your hands is drawn from closer to the eye than the rest of the world, so
+  mods that hold it close (iron sights) no longer have it cut off.
+- Online play: the server browser no longer crashes the game, and it lists servers again.
+- Switching a mod off really turns it off (the engine kept loading switched-off files).
+- The HUD on 4:3 screens is the same size as on 16:9 ones.
 - Saving: when the game can't save (no space, for example), it says so, instead of showing
   "Game saved" anyway.
 - The game's message boxes are larger and readable on small screens.
@@ -208,16 +220,16 @@ ignores touches, so a stray touch does nothing).
 
 - **Move:** the left part of the screen; a stick appears where your thumb lands.
 - **Aim:** drag anywhere on the right part, including from the buttons. Slow drags are
-  precise; fast swipes turn faster, for quick turns. 🆕 With **gyro aiming**, turning the
+  precise; fast swipes turn faster, for quick turns. With **gyro aiming**, turning the
   phone fine-tunes the aim.
 - **Buttons:** fire and aim (held), reload, jump, crouch, use, weapon (which also picks
   the grenade), item and menu.
   Fire, aim and jump act as soon as they are touched; the others act on a tap, and a drag
   that starts on them turns the view instead.
-- 🆕 **Keyboard:** the button at the left edge opens Android's keyboard (it moves clear of a
+- **Keyboard:** the button at the left edge opens Android's keyboard (it moves clear of a
   front camera in the screen).
 - **Menus:** tap what you want, as on any app (also with a controller connected, unless
-  touch is set to Never). 🆕 Without a controller, the launcher's pages have a back button.
+  touch is set to Never). Without a controller, the launcher's pages have a back button.
 
 A controller is still the best way to play: aiming with a stick is more precise.
 

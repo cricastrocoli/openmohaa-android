@@ -13,21 +13,26 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.0.
+🆕 marca o que é novo na 2.1.
 
-- 🆕 **Multiplayer online e em rede local**: lista de servidores da internet (mais de 200),
+- 🆕 **Arquivos do jogo ao seu alcance**: os arquivos do app aparecem como "OpenMoHAA" no app
+  Arquivos do Android, e dá para movê-los para uma pasta OpenMoHAA no armazenamento interno,
+  onde qualquer gerenciador de arquivos alcança (do Android 11 em diante, Android/data fica
+  escondida).
+- 🆕 **Mods de mira (iron sight) sem defeito**: a arma não aparece mais cortada ao mirar.
+- **Multiplayer online e em rede local**: lista de servidores da internet (mais de 200),
   entrada nas partidas, ou partida criada na sua rede para outro aparelho.
-- 🆕 **Mira assistida** (só na campanha, opcional): a mira desacelera e acompanha o inimigo
+- **Mira assistida** (só na campanha, opcional): a mira desacelera e acompanha o inimigo
   quando passa sobre ele, com um leve toque em direção ao tórax. Quem mira continua sendo você. Na metralhadora do
   caminhão ela gruda mais no inimigo, a curta distância; nas metralhadoras fixas fica desligada.
-- 🆕 **Mira por giroscópio**: gire ou incline o aparelho para mirar. Ligada por padrão quando
+- **Mira por giroscópio**: gire ou incline o aparelho para mirar. Ligada por padrão quando
   não há controle.
-- 🆕 **Proporção da imagem**: widescreen, **menus em 4:3** (menus e vídeos sem esticar,
+- **Proporção da imagem**: widescreen, **menus em 4:3** (menus e vídeos sem esticar,
   partida em widescreen) ou 4:3, como no original num monitor CRT.
-- 🆕 **Presets gráficos** (de baixo a muito alto), **HUD maior** para telas pequenas e
+- **Presets gráficos** (de baixo a muito alto), **HUD maior** para telas pequenas e
   **filtro de scanlines**.
-- 🆕 **Exportar saves** para levar a outro aparelho ou ao PC.
-- 🆕 **Teclado na tela** dentro do jogo (Select + Start, ou um botão com os controles por
+- **Exportar saves** para levar a outro aparelho ou ao PC.
+- **Teclado na tela** dentro do jogo (Select + Start, ou um botão com os controles por
   toque), para o nome do jogador, endereços de servidor e o console.
 - **Instalação direto do instalador da GOG, no aparelho.** Baixe o instalador para Windows
   (o `setup_….exe` e os arquivos `.bin`), escolha-os no launcher e pronto: o app extrai o jogo
@@ -55,7 +60,7 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Multiplayer
 
-🆕 Os menus de multiplayer do próprio jogo funcionam: **Join Internet Game** lista os
+Os menus de multiplayer do próprio jogo funcionam: **Join Internet Game** lista os
 servidores dos servidores mestres da comunidade (os originais da GameSpy acabaram há anos), e
 **Join LAN Game** encontra partidas na sua rede. Para criar uma, use **Start Game** na sala do
 multiplayer e deixe **Dedicated server** desmarcado (um servidor dedicado não tem jogador,
@@ -106,8 +111,15 @@ Tudo abaixo foi feito para esta versão Android:
 - **Importar saves** de um PC ou de outro aparelho: os arquivos `.sav` (com os `.ssv` e
   `.tga`), ou um `.zip` da pasta `save`. As pastas `main`, `mainta` ou `maintt` do zip mandam
   cada save para o jogo certo.
-- 🆕 **Exportar saves**: os saves de todas as campanhas num `.zip`, salvo onde você escolher.
+- **Exportar saves**: os saves de todas as campanhas num `.zip`, salvo onde você escolher.
   Ele pode ser importado em outro aparelho ou descompactado na pasta do OpenMoHAA no PC.
+- 🆕 **Onde ficam os arquivos**: na pasta do app (Android/data) por padrão, ou em `OpenMoHAA`
+  no armazenamento interno, onde qualquer gerenciador de arquivos alcança e eles ficam mesmo
+  se o app for desinstalado. A mudança pede o acesso a todos os arquivos (o app só usa a pasta
+  OpenMoHAA dele); dá para voltar do mesmo jeito.
+- 🆕 **Abrir os arquivos no app Arquivos do Android**: o jogo, os mods, as configurações e os
+  saves aparecem em "OpenMoHAA", no menu lateral, onde quer que estejam, para copiar, editar
+  ou apagar.
 
 ### Configurações
 
@@ -118,26 +130,26 @@ Tudo abaixo foi feito para esta versão Android:
 | Jogo | Allied Assault, Spearhead, Breakthrough (os que estiverem instalados) |
 | **Vídeo** | |
 | Resolução | Nativa, ou 900, 720 ou 540 linhas (a largura segue o formato da tela) |
-| 🆕 Proporção da imagem | Widescreen, **menus em 4:3**, 4:3 (telas 4:3 começam em 4:3) |
-| 🆕 Qualidade gráfica | Personalizado (menus do jogo), baixo, médio, **alto**, muito alto |
+| Proporção da imagem | Widescreen, **menus em 4:3**, 4:3 (telas 4:3 começam em 4:3) |
+| Qualidade gráfica | Personalizado (menus do jogo), baixo, médio, **alto**, muito alto |
 | Taxa de quadros | 30, **60** (padrão), 90, **120**, sem limite |
-| 🆕 Tamanho do HUD | 100%, **125%** (padrão), 150% |
-| 🆕 Filtro de scanlines | **Desligado**, leve, médio, forte |
+| Tamanho do HUD | 100%, **125%** (padrão), 150% |
+| Filtro de scanlines | **Desligado**, leve, médio, forte |
 | **Gameplay** | |
-| 🆕 Mira assistida | Ligada / **desligada** (só na campanha) |
+| Mira assistida | Ligada / **desligada** (só na campanha) |
 | Velocidade da mira | 50% a 150% |
-| 🆕 Mira por giroscópio | **Automático** (média sem controle, desligada com controle), desligada, baixa, média, alta |
+| Mira por giroscópio | **Automático** (média sem controle, desligada com controle), desligada, baixa, média, alta |
 | Inverter mira vertical | Ligado / desligado |
 | Recarregar o rifle a qualquer momento | Ligado / **desligado** (padrão) |
 
-- 🆕 **A velocidade da mira é a mesma em qualquer formato de tela**: o jogo mostra mais dos
+- **A velocidade da mira é a mesma em qualquer formato de tela**: o jogo mostra mais dos
   lados em telas mais largas, então o giro é ajustado pela proporção da imagem (com o 16:9 como
   referência).
-- 🆕 **Presets gráficos** ajustam o detalhe e a filtragem das texturas, o nível de detalhe, as
+- **Presets gráficos** ajustam o detalhe e a filtragem das texturas, o nível de detalhe, as
   sombras, os efeitos, as marcas de tiro e a fumaça. Uma instalação nova começa no Alto (o
   padrão do jogo); se você já jogava, o Personalizado mantém o que você ajustou nos menus do
   jogo.
-- 🆕 **Menus em 4:3**: os menus e vídeos do jogo foram feitos para 4:3 e ficavam esticados em
+- **Menus em 4:3**: os menus e vídeos do jogo foram feitos para 4:3 e ficavam esticados em
   telas largas; esta opção os desenha numa área 4:3 com laterais pretas, e a partida continua
   em widescreen.
 
@@ -168,7 +180,7 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 | Start | Menu |
 | Select | Objetivos |
 | Select + LB / Select + RB | Salvamento rápido / carregamento rápido |
-| 🆕 Select + Start | Teclado na tela (abrir / fechar) |
+| Select + Start | Teclado na tela (abrir / fechar) |
 | Botão Voltar do Android | Menu |
 
 Agachar e andar devagar funcionam como **liga/desliga** em vez de segurar, que é mais
@@ -197,10 +209,12 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 
 ### Correções no jogo
 
-- 🆕 Jogo online: o navegador de servidores não fecha mais o jogo e volta a listar servidores.
-- 🆕 Desligar um mod agora o desliga de verdade (o motor continuava carregando os arquivos
+- 🆕 A arma na mão é desenhada a partir de mais perto do olho que o resto do cenário, então
+  mods que a deixam colada na câmera (iron sight) não a mostram mais cortada.
+- Jogo online: o navegador de servidores não fecha mais o jogo e volta a listar servidores.
+- Desligar um mod agora o desliga de verdade (o motor continuava carregando os arquivos
   desligados).
-- 🆕 O HUD em telas 4:3 tem o mesmo tamanho das telas 16:9.
+- O HUD em telas 4:3 tem o mesmo tamanho das telas 16:9.
 - Salvamentos: se o jogo não conseguir salvar (por exemplo, sem espaço), ele avisa, em vez de
   mostrar "Jogo salvo" mesmo assim.
 - Caixas de mensagem do jogo maiores e legíveis em telas pequenas.
@@ -216,15 +230,15 @@ ignora toques, então um toque sem querer não faz nada).
 
 - **Andar:** a parte esquerda da tela; o analógico aparece onde o polegar encostar.
 - **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões.
-  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa. 🆕 Com a
+  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa. Com a
   **mira por giroscópio**, girar o celular faz o ajuste fino.
 - **Botões:** atirar e mira (segurar), recarregar, pular, agachar, usar, arma (que também
   escolhe a granada), item e menu. Atirar, mira e pular agem assim que tocados; os outros agem
   num toque, e um arrasto que começa neles gira a visão.
-- 🆕 **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
+- **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
   frontal, se ela estiver na tela).
 - **Menus:** toque no que quiser, como em qualquer app (também com controle conectado, a menos
-  que o toque esteja em Nunca). 🆕 Sem controle, as páginas do launcher têm um botão de voltar.
+  que o toque esteja em Nunca). Sem controle, as páginas do launcher têm um botão de voltar.
 
 Um controle continua sendo o melhor jeito de jogar: a mira no analógico é mais precisa.
 
