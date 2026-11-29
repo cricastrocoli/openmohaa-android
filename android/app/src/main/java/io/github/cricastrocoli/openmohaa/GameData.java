@@ -25,10 +25,14 @@ import java.util.zip.ZipFile;
 // picks, and pictures from them.
 //
 // Everything lives under one folder, the root: game/ holds each game's data folder (main,
-// mainta, maintt), home/ the player's settings, saves and mods. The root is the app's own
-// folder (Android/data/<app>/files) unless the player moved it to OpenMoHAA on the internal
-// storage, where any file manager reaches it (Android 11 and later hide Android/data); that
-// needs the permission to manage all files, and without it the app's folder is used.
+// mainta, maintt), home/ the player's settings, saves and mods. The root is one of:
+//  - the app's own folder (Android/data/<app>/files), the default;
+//  - OpenMoHAA on the internal storage, where any file manager reaches it (Android 11 and
+//    later hide Android/data); that needs the permission to manage all files, and without it
+//    the app's folder is used;
+//  - the app's own folder on a memory card (no permission; like the internal one, Android
+//    deletes it when the app is uninstalled). Without the card, the app's folder is used.
+
 public final class GameData {
     // Data folders of Allied Assault, Spearhead and Breakthrough, and a file each must have.
     public static final String[] FOLDERS = {"main", "mainta", "maintt"};
@@ -37,6 +41,7 @@ public final class GameData {
     private GameData() {}
 
     public static final String SHARED_FOLDER = "OpenMoHAA";
+    public static final int LOC_APP = 0, LOC_SHARED = 1, LOC_CARD = 2;
     // The folders under the root that hold the player's files (what a move takes along).
     static final String[] ROOT_FOLDERS = {"game", "home"};
 
@@ -56,9 +61,48 @@ public final class GameData {
                 == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
+    // The app's folder on a memory card that is in and ready, or null.
+    public static File cardRoot(Context c) {
+        File[] dirs = c.getExternalFilesDirs(null);
+        for (int i = 1; i < dirs.length; i++) {
+            File d = dirs[i];
+            if (d != null && Environment.isExternalStorageRemovable(d)
+                    && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(d))) return d;
+        }
+        return null;
+    }
+
+    // A location's root, or null where it can't be used now (no card, no permission).
+    public static File rootFor(Context c, int loc) {
+        switch (loc) {
+            case LOC_SHARED: return sharedAllowed(c) ? sharedRoot() : null;
+            case LOC_CARD: return cardRoot(c);
+            default: return appRoot(c);
+        }
+    }
+
     // Where the files are now.
     public static File root(Context c) {
-        return new Prefs(c).sharedStorage() && sharedAllowed(c) ? sharedRoot() : appRoot(c);
+        File r = rootFor(c, new Prefs(c).location());
+        return r != null ? r : appRoot(c);
+    }
+
+    // The size of the player's files under a root, in bytes.
+    public static long filesSize(File root) {
+        List<File> files = new ArrayList<>();
+        for (String f : ROOT_FOLDERS) listFiles(new File(root, f), files);
+        long n = 0;
+        for (File f : files) n += f.length();
+        return n;
+    }
+
+    // Whether two folders are on the same storage (a move there is a rename, needing no room).
+    public static boolean sameVolume(Context c, File a, File b) {
+        android.os.storage.StorageManager sm = (android.os.storage.StorageManager) c.getSystemService(Context.STORAGE_SERVICE);
+        android.os.storage.StorageVolume va = sm.getStorageVolume(a), vb = sm.getStorageVolume(b);
+        if (va == null || vb == null) return false;
+        String ua = va.getUuid(), ub = vb.getUuid();  // null: the internal storage
+        return ua == null ? ub == null : ua.equals(ub);
     }
 
     public static File gameDir(Context c) {
@@ -653,6 +697,21 @@ public final class GameData {
     }
 
     // ---- Pictures --------------------------------------------------------------------------
+
+    // The pictures the game takes of the scene with each saved game (256x256, the whole screen
+    // squeezed in), newest first, for the brightness preview. Saves made on a briefing screen
+    // are left out: they show a menu, not the game.
+    public static List<File> savePictures(Context c, int game, int max) {
+        List<File> out = new ArrayList<>();
+        File[] files = new File(modsDir(c, game), SAVE_FOLDER).listFiles();
+        if (files == null) return out;
+        for (File f : files) {
+            String n = f.getName().toLowerCase();
+            if (n.endsWith(".tga") && !n.startsWith("briefing") && f.length() > 18) out.add(f);
+        }
+        java.util.Collections.sort(out, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
+    }
 
     // A random mission briefing picture from the player's own Allied Assault files (main/
     // Pak1.pk3), for the launcher's background; null if there are none.

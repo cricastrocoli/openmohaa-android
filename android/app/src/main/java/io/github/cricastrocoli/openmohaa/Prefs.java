@@ -15,6 +15,9 @@ public final class Prefs {
     // Frame rate caps: 0 = unlimited.
     public static final int[] FRAME_RATES = {30, 60, 90, 120, 0};
     public static final int[] AIM_SPEEDS = {50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150};
+    // Brightness: the engine's r_gamma, in percent (100 = the game's own). On Android the engine
+    // has no hardware gamma, so it brightens the textures as they load (see tr_image.c).
+    public static final int[] BRIGHTNESS = {80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200};
 
     // The game's actions, in the order the Controls page lists them, with their default buttons
     // (the names android_input.cpp understands in rp_map).
@@ -36,6 +39,35 @@ public final class Prefs {
     public int frameRate() { return clamp(p.getInt("frameRate", 1), FRAME_RATES.length); }  // 60
     public void setFrameRate(int i) { p.edit().putInt("frameRate", i).apply(); }
 
+    public int brightness() { return clamp(p.getInt("brightness", 2), BRIGHTNESS.length); }  // 100%
+    public void setBrightness(int i) { p.edit().putInt("brightness", i).apply(); }
+    public float gamma() { return BRIGHTNESS[brightness()] / 100f; }
+    // The gamma of each run, as "start time:gamma" entries (only when it changed), so a saved
+    // game's picture can be matched with the gamma it was taken with. Before the first entry
+    // the launcher didn't set it: the game's own 1.
+    public void recordRunGamma(float g, long when) {
+        String h = p.getString("gammaRuns", "");
+        if (gammaAt(h, Long.MAX_VALUE) == g) return;
+        String[] e = h.isEmpty() ? new String[0] : h.split(",");
+        StringBuilder b = new StringBuilder();
+        for (int i = Math.max(0, e.length - 40); i < e.length; i++) b.append(e[i]).append(',');
+        b.append(when).append(':').append(g);
+        p.edit().putString("gammaRuns", b.toString()).apply();
+    }
+    public float gammaAt(long time) { return gammaAt(p.getString("gammaRuns", ""), time); }
+    private static float gammaAt(String h, long time) {
+        float g = 1f;
+        if (h.isEmpty()) return g;
+        for (String e : h.split(",")) {
+            int c = e.indexOf(':');
+            try {
+                if (Long.parseLong(e.substring(0, c)) <= time) g = Float.parseFloat(e.substring(c + 1));
+            } catch (RuntimeException ignored) {
+            }
+        }
+        return g;
+    }
+
     public int aimSpeed() { return clamp(p.getInt("aimSpeed", 5), AIM_SPEEDS.length); }     // 100%
     public void setAimSpeed(int i) { p.edit().putInt("aimSpeed", i).apply(); }
 
@@ -50,6 +82,18 @@ public final class Prefs {
     public void setScanlines(int v) { p.edit().putInt("scanlines", v).apply(); }
     public int touchMode() { return clamp(p.getInt("touchMode", TouchControls.AUTO), 3); }
     public void setTouchMode(int m) { p.edit().putInt("touchMode", m).apply(); }
+
+    // The touch controls' layout from the editor: "action:x,y,scale;..." (x and y as fractions
+    // of the screen; a button not listed keeps its place), and how visible they are (1 = as
+    // designed).
+    public String touchLayout() { return p.getString("touchLayout", ""); }
+    public void setTouchLayout(String s) { p.edit().putString("touchLayout", s).apply(); }
+    public float touchOpacity() { return p.getFloat("touchOpacity", 1f); }
+    public void setTouchOpacity(float f) { p.edit().putFloat("touchOpacity", f).apply(); }
+
+    // Touch aiming: fast swipes turn further (on), or every swipe turns by its length only.
+    public boolean touchAccel() { return p.getBoolean("touchAccel", true); }
+    public void setTouchAccel(boolean b) { p.edit().putBoolean("touchAccel", b).apply(); }
 
     public boolean invertAim() { return p.getBoolean("invertAim", false); }
     public void setInvertAim(boolean b) { p.edit().putBoolean("invertAim", b).apply(); }
@@ -118,8 +162,13 @@ public final class Prefs {
 
     // The files on the internal storage (OpenMoHAA) rather than in the app's folder: see
     // GameData.root.
-    public boolean sharedStorage() { return p.getBoolean("sharedStorage", false); }
-    public void setSharedStorage(boolean b) { p.edit().putBoolean("sharedStorage", b).commit(); }
+    // Where the game's files are: GameData.LOC_APP, LOC_SHARED or LOC_CARD. (Before the memory
+    // card option, a boolean said whether they were in the shared folder.)
+    public int location() {
+        if (p.contains("location")) return clamp(p.getInt("location", 0), 3);
+        return p.getBoolean("sharedStorage", false) ? GameData.LOC_SHARED : GameData.LOC_APP;
+    }
+    public void setLocation(int loc) { p.edit().putInt("location", loc).commit(); }
 
     public int graphics() { return clamp(p.getInt("graphics", 0), GRAPHICS.length); }
     public boolean hasGraphics() { return p.contains("graphics"); }
@@ -160,6 +209,7 @@ public final class Prefs {
         set(a, "rp_hudscale", Float.toString(HUD_SIZES[hudSize()] / 100f));
         set(a, "com_maxfps", Integer.toString(FRAME_RATES[frameRate()]));
         set(a, "com_target_game", Integer.toString(game()));
+        set(a, "r_gamma", Float.toString(gamma()));
         set(a, "rp_aim_scale", Float.toString(AIM_SPEEDS[aimSpeed()] / 100f));
         set(a, "rp_aim_invert", invertAim() ? "1" : "0");
         set(a, "g_garandreload", garandReload() ? "1" : "0");

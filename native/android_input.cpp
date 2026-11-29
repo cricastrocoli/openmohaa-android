@@ -326,12 +326,15 @@ static int tapCount;                  // menu touches waiting: tapX/tapY (0-1 of
 static float tapX[16], tapY[16];
 static bool tapDown[16];
 static volatile int touchInMenu = 1;  // for the view: menus show no touch controls
+static float dragX, dragY;            // where the finger on a menu moved to (0-1 of the screen)
+static bool dragPending;
 
 // The touch buttons' changes and the menu taps, on the game's thread.
 static void applyTouch(bool menu) {
     bool now[A_COUNT];
     float x = 0, y = 0;
-    bool isDown = false, tap = false;
+    bool isDown = false, tap = false, drag = false;
+    float dx = 0, dy = 0;
     SDL_AtomicLock(&touchLock);
     memcpy(now, touchAction, sizeof(now));
     // A tap shorter than a frame still presses its button for one frame.
@@ -348,22 +351,33 @@ static void applyTouch(bool menu) {
         memmove(tapX, tapX + 1, tapCount * sizeof(float));
         memmove(tapY, tapY + 1, tapCount * sizeof(float));
         memmove(tapDown, tapDown + 1, tapCount * sizeof(bool));
+    } else if (dragPending) {
+        // The finger moving on a menu (taps go first, so a drag starts where the press was).
+        drag = true;
+        dx = dragX;
+        dy = dragY;
+        dragPending = false;
     }
     SDL_AtomicUnlock(&touchLock);
 
-    if (tap && menu) {
-        // The finger goes down: the pointer moves under it and the button goes down; it lifts:
-        // the button comes up (a click, as with a mouse; menus act on the release).
+    if ((tap || drag) && menu) {
+        // The finger goes down: the pointer moves under it and the button goes down; while it
+        // moves, the pointer follows with the button held (sliders, scroll bars); it lifts: the
+        // button comes up (a click, as with a mouse; menus act on the release).
         // Menus in 4:3 (r_pillarbox2d): the picture is a centred 4:3 area of the screen.
         static cvar_t* pillarbox = Cvar_Get("r_pillarbox2d", "0", CVAR_TEMP);
         float W = cls.glconfig.vidWidth, H = cls.glconfig.vidHeight;
+        if (drag) {
+            x = dx;
+            y = dy;
+        }
         if (pillarbox->integer && W * 3 > H * 4) {
             float f = H * 4 / 3 / W;
             x = (x - (1 - f) / 2) / f;
             x = x < 0 ? 0 : x > 1 ? 1 : x;
         }
         CL_SetMousePos((int) (x * W), (int) (y * H));
-        menuKey(K_MOUSE1, isDown);
+        if (tap) menuKey(K_MOUSE1, isDown);
     }
     for (int act = 0; act < A_COUNT; act++) {
         if (now[act] == touchApplied[act]) continue;
@@ -730,6 +744,15 @@ Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeAction(JNIEnv*, jclas
     SDL_AtomicLock(&touchLock);
     touchAction[action] = isDown;
     if (isDown) touchPressed[action] = true;
+    SDL_AtomicUnlock(&touchLock);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeMenuMove(JNIEnv*, jclass, jfloat x, jfloat y) {
+    SDL_AtomicLock(&touchLock);
+    dragX = x;
+    dragY = y;
+    dragPending = true;
     SDL_AtomicUnlock(&touchLock);
 }
 

@@ -13,13 +13,21 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.1.
+🆕 marca o que é novo na 2.2.
 
-- 🆕 **Arquivos do jogo ao seu alcance**: os arquivos do app aparecem como "OpenMoHAA" no app
+- 🆕 **Controles de toque do seu jeito**: mude cada botão de lugar e de tamanho, e o quanto
+  eles aparecem, num editor de layout. Um novo layout padrão deixa o canto inferior direito
+  livre para girar a visão.
+- 🆕 **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
+  clareiam de verdade: as sombras também, não só as texturas.
+- 🆕 **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
+- 🆕 **Controles deslizantes nos menus do jogo** funcionam por toque: segure e arraste.
+- 🆕 A **aceleração da mira por toque** pode ser desligada.
+- **Arquivos do jogo ao seu alcance**: os arquivos do app aparecem como "OpenMoHAA" no app
   Arquivos do Android, e dá para movê-los para uma pasta OpenMoHAA no armazenamento interno,
   onde qualquer gerenciador de arquivos alcança (do Android 11 em diante, Android/data fica
   escondida).
-- 🆕 **Mods de mira (iron sight) sem defeito**: a arma não aparece mais cortada ao mirar.
+- **Mods de mira (iron sight) sem defeito**: a arma não aparece mais cortada ao mirar.
 - **Multiplayer online e em rede local**: lista de servidores da internet (mais de 200),
   entrada nas partidas, ou partida criada na sua rede para outro aparelho.
 - **Mira assistida** (só na campanha, opcional): a mira desacelera e acompanha o inimigo
@@ -113,13 +121,21 @@ Tudo abaixo foi feito para esta versão Android:
   cada save para o jogo certo.
 - **Exportar saves**: os saves de todas as campanhas num `.zip`, salvo onde você escolher.
   Ele pode ser importado em outro aparelho ou descompactado na pasta do OpenMoHAA no PC.
-- 🆕 **Onde ficam os arquivos**: na pasta do app (Android/data) por padrão, ou em `OpenMoHAA`
-  no armazenamento interno, onde qualquer gerenciador de arquivos alcança e eles ficam mesmo
-  se o app for desinstalado. A mudança pede o acesso a todos os arquivos (o app só usa a pasta
-  OpenMoHAA dele); dá para voltar do mesmo jeito.
-- 🆕 **Abrir os arquivos no app Arquivos do Android**: o jogo, os mods, as configurações e os
+- **Mover os arquivos do jogo**: eles ficam na pasta do app (Android/data) por padrão. Podem
+  ir para:
+  - `OpenMoHAA` no armazenamento interno, onde qualquer gerenciador de arquivos alcança e eles
+    ficam mesmo se o app for desinstalado. A mudança pede o acesso a todos os arquivos (o app
+    só usa a pasta OpenMoHAA dele).
+  - 🆕 o **cartão de memória** (a pasta do app nele; sem permissão nenhuma). O app confere
+    antes se há espaço. Se o cartão for retirado, o launcher avisa, em vez de oferecer
+    importar o jogo de novo, e volta a usar o cartão assim que ele for recolocado.
+
+  Dá para voltar do mesmo jeito.
+- **Abrir os arquivos no app Arquivos do Android**: o jogo, os mods, as configurações e os
   saves aparecem em "OpenMoHAA", no menu lateral, onde quer que estejam, para copiar, editar
   ou apagar.
+
+![Mover os arquivos do jogo: armazenamento interno ou cartão de memória](docs/screenshots/pt-move.jpg)
 
 ### Configurações
 
@@ -132,6 +148,7 @@ Tudo abaixo foi feito para esta versão Android:
 | Resolução | Nativa, ou 900, 720 ou 540 linhas (a largura segue o formato da tela) |
 | Proporção da imagem | Widescreen, **menus em 4:3**, 4:3 (telas 4:3 começam em 4:3) |
 | Qualidade gráfica | Personalizado (menus do jogo), baixo, médio, **alto**, muito alto |
+| 🆕 Brilho | 80% a 200% (**100%**), com prévia |
 | Taxa de quadros | 30, **60** (padrão), 90, **120**, sem limite |
 | Tamanho do HUD | 100%, **125%** (padrão), 150% |
 | Filtro de scanlines | **Desligado**, leve, médio, forte |
@@ -149,6 +166,14 @@ Tudo abaixo foi feito para esta versão Android:
   sombras, os efeitos, as marcas de tiro e a fumaça. Uma instalação nova começa no Alto (o
   padrão do jogo); se você já jogava, o Personalizado mantém o que você ajustou nos menus do
   jogo.
+- 🆕 O **Brilho** tem uma página própria: uma cena dos seus saves (o jogo guarda uma imagem
+  junto com cada save; a mais escura vem primeiro) clareia ou escurece conforme você desliza,
+  do jeito que o jogo vai ficar. Toque na imagem ou use LB / RB para trocar de cena. No
+  Android, o jogo só clareava as texturas, e as sombras continuavam pretas; agora a
+  iluminação também clareia, como no PC.
+
+![A página de brilho](docs/screenshots/pt-brightness.jpg)
+
 - **Menus em 4:3**: os menus e vídeos do jogo foram feitos para 4:3 e ficavam esticados em
   telas largas; esta opção os desenha numa área 4:3 com laterais pretas, e a partida continua
   em widescreen.
@@ -209,7 +234,9 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 
 ### Correções no jogo
 
-- 🆕 A arma na mão é desenhada a partir de mais perto do olho que o resto do cenário, então
+- 🆕 O brilho também clareia a iluminação das fases (antes as sombras continuavam pretas).
+- 🆕 Os controles deslizantes dos menus do jogo podem ser arrastados por toque.
+- A arma na mão é desenhada a partir de mais perto do olho que o resto do cenário, então
   mods que a deixam colada na câmera (iron sight) não a mostram mais cortada.
 - Jogo online: o navegador de servidores não fecha mais o jogo e volta a listar servidores.
 - Desligar um mod agora o desliga de verdade (o motor continuava carregando os arquivos
@@ -221,7 +248,7 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 
 ## Controles por toque
 
-![Controles por toque numa missão, num Galaxy S23](docs/screenshots/touch.jpg)
+![Controles por toque numa missão, com o layout padrão](docs/screenshots/touch.jpg)
 
 Para jogar no celular sem controle. No modo padrão (**Automático**) os controles na tela só
 aparecem enquanto não há controle conectado: conecte ou pareie um, mesmo no meio da partida, e
@@ -230,15 +257,23 @@ ignora toques, então um toque sem querer não faz nada).
 
 - **Andar:** a parte esquerda da tela; o analógico aparece onde o polegar encostar.
 - **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões.
-  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa. Com a
-  **mira por giroscópio**, girar o celular faz o ajuste fino.
+  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa (🆕 a
+  opção **Aceleração da mira por toque**, na página Controles, desliga isso). Com a **mira por
+  giroscópio**, girar o celular faz o ajuste fino.
 - **Botões:** atirar e mira (segurar), recarregar, pular, agachar, usar, arma (que também
   escolhe a granada), item e menu. Atirar, mira e pular agem assim que tocados; os outros agem
-  num toque, e um arrasto que começa neles gira a visão.
+  num toque, e um arrasto que começa neles gira a visão. 🆕 No padrão, eles ficam na lateral
+  direita, deixando o canto inferior direito livre para girar a visão.
 - **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
   frontal, se ela estiver na tela).
 - **Menus:** toque no que quiser, como em qualquer app (também com controle conectado, a menos
-  que o toque esteja em Nunca). Sem controle, as páginas do launcher têm um botão de voltar.
+  que o toque esteja em Nunca). 🆕 Segure e arraste para mover controles deslizantes. Sem
+  controle, as páginas do launcher têm um botão de voltar.
+- 🆕 **Editor de layout** (Controles → Editar os controles de toque): arraste um botão para
+  mudá-lo de lugar, faça pinça nele ou use − / + para mudar o tamanho (60% a 200%), e ajuste o
+  quanto os controles aparecem (50% a 300%). Padrão volta tudo ao original.
+
+![O editor de layout dos controles de toque](docs/screenshots/pt-layout.jpg)
 
 Um controle continua sendo o melhor jeito de jogar: a mira no analógico é mais precisa.
 
@@ -263,7 +298,9 @@ Um controle continua sendo o melhor jeito de jogar: a mira no analógico é mais
 | Retroid Pocket Nova | Snapdragon 8 Gen 2 (QCS8550) | Resolução nativa (1280×960, 4:3), 120 FPS |
 | Retroid Pocket 5 | Snapdragon 865 | Resolução nativa (1080p), 60 FPS estáveis |
 | Samsung Galaxy S23 (Android 16) | Snapdragon 8 Gen 2 | Resolução nativa, 120 FPS; instalado pelo instalador da GOG em cerca de 2 minutos |
+| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Resolução nativa (1080p), qualidade Alta, 60 FPS estáveis (testado por Joel Lima) |
 
+O RG55G1 tem um processador de entrada: o jogo não precisa de um aparelho topo de linha.
 Outros aparelhos com processadores parecidos devem funcionar. Relatos são bem-vindos nas
 [Issues](../../issues).
 

@@ -44,6 +44,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private static native void nativeAim(float dxDp, float dyDp);
     private static native void nativeAction(int action, boolean down);
     private static native void nativeMenuTouch(float x, float y, boolean down);
+    private static native void nativeMenuMove(float x, float y);
     private static native void nativeReleaseAll();
     private static native boolean nativeInMenu();
     private static native void nativeToggleKeyboard();
@@ -80,6 +81,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         boolean pressed;
         long pressedAt;      // when a held button went down (uptime ms)
         float x, y, r;       // on screen, in pixels
+        float fx = -1, fy = -1, scale = 1;  // the player's layout: place (fractions), size
 
         Button(int action, int label, float fromRight, float fromBottom, float radius, boolean holds) {
             this.action = action;
@@ -91,23 +93,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
+    // The default layout (a player's, adopted 2026-11-29): every button up the right side, so
+    // the lower right, where the thumb turns the view, has nothing to press by accident; fire
+    // larger, at the thumb's height. Item and weapon at the top, kept apart and inside screens
+    // down to 430 dp tall (shorter ones scale everything down, see unit).
     private final Button[] buttons = {
-            new Button(FIRE, R.string.touch_fire, 100, 125, 44, true),
-            new Button(ALTFIRE, R.string.touch_altfire, 124, 240, 32, true),  // between use and the right edge
-            // Next to fire: reload and jump. Jump acts at once, so only its own circle counts
-            // (no margin around it). No grenade button: it only picks the grenade, as the
-            // weapon button does. Crouch on the right edge above fire's height, clear of the
-            // ammo count in the bottom right corner.
-            new Button(RELOAD, R.string.touch_reload, 215, 62, 34, false),
-            new Button(JUMP, R.string.touch_jump, 225, 170, 32, true),
-            new Button(CROUCH, R.string.touch_crouch, 36, 212, 27, false),
-            new Button(USE, R.string.touch_use, 215, 268, 30, false),
-            new Button(NEXTWEAPON, R.string.touch_weapon, 72, 345, 30, false),
-            new Button(ITEM, R.string.touch_item, 160, 345, 26, false),
+            new Button(FIRE, R.string.touch_fire, 82, 210, 53, true),
+            new Button(ALTFIRE, R.string.touch_altfire, 197, 272, 29, true),
+            // Jump acts at once, so only its own circle counts (no margin around it). No
+            // grenade button: it only picks the grenade, as the weapon button does.
+            new Button(RELOAD, R.string.touch_reload, 182, 180, 27, false),
+            new Button(JUMP, R.string.touch_jump, 128, 319, 29, true),
+            new Button(CROUCH, R.string.touch_crouch, 50, 326, 24, false),
+            new Button(USE, R.string.touch_use, 210, 370, 30, false),
+            new Button(NEXTWEAPON, R.string.touch_weapon, 73, 395, 27, false),
+            new Button(ITEM, R.string.touch_item, 145, 392, 26, false),
             new Button(MENU, R.string.touch_menu, -1, -1, 26, false),  // top centre
     };
 
     private final int mode;
+    private final boolean edit;   // the layout editor: buttons are dragged and sized, not pressed
+    private float opacity = 1f;   // the player's: multiplies the controls' alpha
+    private Button selected;      // in the editor
+    private float dragDX, dragDY, pinchDist, pinchScale;
     private final float dp;
     private float unit;  // dp, scaled down on screens shorter than 430 dp (phones held sideways)
     private final InputManager inputManager;
@@ -130,8 +138,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private boolean stickHeld;
 
     public TouchControls(Context c, int mode) {
+        this(c, mode, false);
+    }
+
+    public TouchControls(Context c, int mode, boolean edit) {
         super(c);
-        this.mode = mode;
+        this.mode = edit ? ALWAYS : mode;
+        this.edit = edit;
+        if (edit) inMenu = false;
+        Prefs prefs = new Prefs(c);
+        accel = prefs.touchAccel();
+        opacity = prefs.touchOpacity();
+        applyLayout(prefs.touchLayout());
         dp = c.getResources().getDisplayMetrics().density;
         inputManager = (InputManager) c.getSystemService(Context.INPUT_SERVICE);
         controller = controllerConnected();
@@ -146,9 +164,133 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (edit) return;
         inputManager.registerInputDeviceListener(this, handler);
         handler.post(poll);
     }
+
+    // ---- Layout (the editor) ---------------------------------------------------------------
+
+    private void applyLayout(String s) {
+        for (Button b : buttons) { b.fx = b.fy = -1; b.scale = 1; }
+        if (s == null || s.isEmpty()) return;
+        for (String e : s.split(";")) {
+            try {
+                int c = e.indexOf(':');
+                int action = Integer.parseInt(e.substring(0, c));
+                String[] v = e.substring(c + 1).split(",");
+                for (Button b : buttons) {
+                    if (b.action != action) continue;
+                    b.fx = clamp01(Float.parseFloat(v[0]));
+                    b.fy = clamp01(Float.parseFloat(v[1]));
+                    b.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Float.parseFloat(v[2])));
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static final float MIN_SCALE = 0.6f, MAX_SCALE = 2f;
+
+    private static float clamp01(float f) {
+        return Math.max(0f, Math.min(1f, f));
+    }
+
+    // The editor's result, for Prefs.setTouchLayout (only buttons moved or sized are listed).
+    String layout() {
+        StringBuilder sb = new StringBuilder();
+        for (Button b : buttons) {
+            if (b.fx < 0 && b.scale == 1) continue;
+            if (b.fx < 0) { b.fx = b.x / getWidth(); b.fy = b.y / getHeight(); }
+            if (sb.length() > 0) sb.append(';');
+            sb.append(b.action).append(':')
+                    .append(String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.3f", b.fx, b.fy, b.scale));
+        }
+        return sb.toString();
+    }
+
+    float opacity() { return opacity; }
+
+    void setOpacity(float f) {
+        opacity = f;
+        invalidate();
+    }
+
+    void resetLayout() {
+        applyLayout("");
+        selected = null;
+        place(getWidth(), getHeight());
+        invalidate();
+    }
+
+    boolean hasSelection() { return selected != null; }
+
+    float selectedScale() { return selected != null ? selected.scale : 1f; }
+
+    void scaleSelected(float factor) {
+        if (selected == null) return;
+        selected.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, selected.scale * factor));
+        selected.r = selected.radius * unit * selected.scale;
+        if (selected.fx < 0) { selected.fx = selected.x / getWidth(); selected.fy = selected.y / getHeight(); }
+        invalidate();
+    }
+
+    // In the editor: a finger on a button picks it and drags it; a second finger pinches it
+    // larger or smaller.
+    private boolean editTouch(MotionEvent e) {
+        int action = e.getActionMasked();
+        switch (action) {
+            case MotionEvent.ACTION_DOWN: {
+                float x = e.getX(), y = e.getY();
+                selected = null;
+                for (int i = buttons.length - 1; i >= 0; i--) {
+                    Button b = buttons[i];
+                    float dx = x - b.x, dy = y - b.y, reach = Math.max(b.r * 1.15f, 24 * unit);
+                    if (dx * dx + dy * dy <= reach * reach) { selected = b; dragDX = dx; dragDY = dy; break; }
+                }
+                break;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (selected != null && e.getPointerCount() == 2) {
+                    pinchDist = spread(e);
+                    pinchScale = selected.scale;
+                }
+                break;
+            case MotionEvent.ACTION_MOVE:
+                if (selected == null) break;
+                if (e.getPointerCount() >= 2 && pinchDist > 0) {
+                    selected.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, pinchScale * spread(e) / pinchDist));
+                    selected.r = selected.radius * unit * selected.scale;
+                } else if (e.getPointerCount() == 1) {
+                    selected.x = Math.max(selected.r, Math.min(getWidth() - selected.r, e.getX() - dragDX));
+                    selected.y = Math.max(selected.r, Math.min(getHeight() - selected.r, e.getY() - dragDY));
+                }
+                selected.fx = selected.x / getWidth();
+                selected.fy = selected.y / getHeight();
+                break;
+            case MotionEvent.ACTION_POINTER_UP:
+                pinchDist = 0;
+                // The finger left on the screen carries on dragging from where it is.
+                if (selected != null) {
+                    int keep = e.getActionIndex() == 0 ? 1 : 0;
+                    dragDX = e.getX(keep) - selected.x;
+                    dragDY = e.getY(keep) - selected.y;
+                }
+                break;
+        }
+        if (selected != null && listener != null) listener.run();
+        invalidate();
+        return true;
+    }
+
+    private static float spread(MotionEvent e) {
+        float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1);
+        return (float) Math.sqrt(dx * dx + dy * dy);
+    }
+
+    private Runnable listener;  // the editor's: a button was picked or changed
+
+    void setEditListener(Runnable r) { listener = r; }
 
     @Override
     protected void onDetachedFromWindow() {
@@ -224,6 +366,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        if (edit) return editTouch(e);
         if (mode == NEVER) return true;
         int action = e.getActionMasked();
         int index = e.getActionIndex();
@@ -251,14 +394,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
 
         if (inMenu) {
-            // A menu: the first finger is the mouse, pressed where it lands, released where it
-            // lifts (so a tap clicks there).
+            // A menu: the first finger is the mouse, pressed where it lands, dragging with the
+            // button held (sliders), released where it lifts (so a tap clicks there).
             // Where on the game's picture (which may be a 4:3 area in the middle, see
             // setGameArea), as fractions of it.
             float gl = gameLeft, gw = gameWidth > 0 ? gameWidth : getWidth();
             float fx = Math.max(0, Math.min(1, (x - gl) / gw)), fy = y / getHeight();
             if (action == MotionEvent.ACTION_DOWN) {
                 nativeMenuTouch(fx, fy, true);
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                nativeMenuMove(fx, fy);
             } else if (action == MotionEvent.ACTION_UP) {
                 nativeMenuTouch(fx, fy, false);
             }
@@ -358,6 +503,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private static final float ACCEL_FROM = 250;   // dp/s: below this, no acceleration
     private static final float ACCEL_SPAN = 500;   // dp/s more for each extra 1x
     private static final float ACCEL_MAX = 3.5f;
+    private final boolean accel;  // the launcher's option; off: the same swipe, the same turn
 
     private void aim(int id, float x, float y, float[] last, long time) {
         float dx = (x - last[0]) / dp, dy = (y - last[1]) / dp;
@@ -368,7 +514,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             float speed = (float) Math.sqrt(dx * dx + dy * dy) * 1000f / dt;
             last[2] = last[2] * 0.6f + speed * 0.4f;  // smoothed: touch samples are uneven
         }
-        float gain = 1f + Math.max(0f, Math.min(ACCEL_MAX - 1f, (last[2] - ACCEL_FROM) / ACCEL_SPAN));
+        float gain = !accel ? 1f : 1f + Math.max(0f, Math.min(ACCEL_MAX - 1f, (last[2] - ACCEL_FROM) / ACCEL_SPAN));
         nativeAim(dx * gain, dy * gain);
     }
 
@@ -418,16 +564,35 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         kbX = (22 + 12) * unit;
         kbY = h / 2f;
         avoidCutout();
+        place(w, h);
+    }
+
+    // Each button where it was designed to be (in dp from the right and bottom edges, scaled),
+    // or where the player put it with the editor.
+    private void place(int w, int h) {
         for (Button b : buttons) {
-            b.r = b.radius * unit;
-            if (b.fromRight < 0) {  // the menu button: top centre
+            b.r = b.radius * unit * b.scale;
+            if (b.fx >= 0) {
+                b.x = b.fx * w;
+                b.y = b.fy * h;
+            } else if (b.fromRight < 0) {  // the menu button: top centre
                 b.x = w / 2f;
                 b.y = (b.radius + 12) * unit;
             } else {
                 b.x = w - b.fromRight * unit;
                 b.y = h - b.fromBottom * unit;
             }
+            // Always whole on the screen: a layout made on a taller or wider screen, or a
+            // short screen, doesn't push a button past an edge.
+            float m = b.r + 4 * unit;
+            if (w > 2 * m) b.x = Math.max(m, Math.min(w - m, b.x));
+            if (h > 2 * m) b.y = Math.max(m, Math.min(h - m, b.y));
         }
+    }
+
+    // The controls' alpha, times the player's visibility setting.
+    private int a(int alpha) {
+        return Math.max(0, Math.min(255, Math.round(alpha * opacity)));
     }
 
     // A phone's front camera sits in the screen, often at the left edge halfway down in
@@ -453,11 +618,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     protected void onDraw(Canvas c) {
         if (keyboardShown()) {
             // The keyboard button: a small key-cap with three rows of dots.
-            fill.setColor(kbPressed ? Color.argb(120, 200, 160, 70) : Color.argb(55, 20, 22, 16));
+            fill.setColor(kbPressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
             c.drawCircle(kbX, kbY, kbR, fill);
-            ring.setColor(kbPressed ? Color.argb(220, 230, 190, 90) : Color.argb(110, 235, 228, 205));
+            ring.setColor(kbPressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
             c.drawCircle(kbX, kbY, kbR, ring);
-            fill.setColor(Color.argb(170, 235, 228, 205));
+            fill.setColor(Color.argb(a(170), 235, 228, 205));
             float d = kbR * 0.26f, s = kbR * 0.09f;
             for (int row = -1; row <= 1; row++) {
                 int n = row == 1 ? 1 : 3;
@@ -470,22 +635,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
         if (!controlsShown()) return;
         for (Button b : buttons) {
-            fill.setColor(b.pressed ? Color.argb(120, 200, 160, 70) : Color.argb(55, 20, 22, 16));
+            if (edit && b == selected) {  // the editor's pick: a gold halo
+                ring.setColor(Color.argb(230, 230, 190, 90));
+                ring.setStrokeWidth(4 * dp);
+                c.drawCircle(b.x, b.y, b.r + 6 * dp, ring);
+                ring.setStrokeWidth(2 * dp);
+            }
+            fill.setColor(b.pressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
             c.drawCircle(b.x, b.y, b.r, fill);
-            ring.setColor(b.pressed ? Color.argb(220, 230, 190, 90) : Color.argb(110, 235, 228, 205));
+            ring.setColor(b.pressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
             c.drawCircle(b.x, b.y, b.r, ring);
             String text = getContext().getString(b.label);
-            label.setTextSize(Math.min(b.r * 0.42f, 13 * unit));
+            label.setTextSize(Math.min(b.r * 0.42f, 13 * unit * Math.max(1f, b.scale)));
+            label.setAlpha(a(210));
             c.drawText(text, b.x, b.y + label.getTextSize() * 0.35f, label);
         }
         // The stick: where the thumb holds it, or a hint of it at rest.
         float r = 60 * unit;
         float cx = stickHeld ? stickX : 120 * unit, cy = stickHeld ? stickY : getHeight() - 110 * unit;
-        fill.setColor(Color.argb(stickHeld ? 50 : 30, 20, 22, 16));
+        fill.setColor(Color.argb(a(stickHeld ? 50 : 30), 20, 22, 16));
         c.drawCircle(cx, cy, r, fill);
-        ring.setColor(Color.argb(stickHeld ? 120 : 60, 235, 228, 205));
+        ring.setColor(Color.argb(a(stickHeld ? 120 : 60), 235, 228, 205));
         c.drawCircle(cx, cy, r, ring);
-        fill.setColor(Color.argb(stickHeld ? 150 : 60, 235, 228, 205));
+        fill.setColor(Color.argb(a(stickHeld ? 150 : 60), 235, 228, 205));
         c.drawCircle(stickHeld ? knobX : cx, stickHeld ? knobY : cy, 24 * unit, fill);
     }
 }

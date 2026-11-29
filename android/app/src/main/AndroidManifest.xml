@@ -97,6 +97,12 @@
          -->
      
         <!-- The launcher (game files, settings, controls), the opening credits, then the game. -->
+        <activity android:name="io.github.cricastrocoli.openmohaa.TouchLayoutActivity"
+            android:label="@string/app_name"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false" />
         <activity android:name="io.github.cricastrocoli.openmohaa.LauncherActivity"
             android:label="@string/app_name"
             android:screenOrientation="sensorLandscape"

@@ -14,12 +14,20 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.1.
+🆕 marks what's new in 2.2.
 
-- 🆕 **Game files you can reach**: the app's files show up as "OpenMoHAA" in Android's Files
+- 🆕 **Touch controls your way**: move and resize every button, and set how visible they
+  are, in a layout editor. A new default layout keeps the lower right free for turning the
+  view.
+- 🆕 **Brightness** with a live preview, on a scene from your own saved games. Dark levels
+  now really get brighter: shadows too, not just the textures.
+- 🆕 **Memory card**: move the game to the SD card, and back.
+- 🆕 **Sliders in the game's menus** work by touch: hold and drag.
+- 🆕 **Touch aim acceleration** can be turned off.
+- **Game files you can reach**: the app's files show up as "OpenMoHAA" in Android's Files
   app, and you can move them to an OpenMoHAA folder on the internal storage, where any file
   manager reaches them (Android 11 and later hide Android/data).
-- 🆕 **Iron sight mods look right**: the weapon is no longer cut off when you aim.
+- **Iron sight mods look right**: the weapon is no longer cut off when you aim.
 - **Online and LAN multiplayer**: browse the internet servers (over 200 listed), join a
   match, or host one on your local network for another device.
 - **Aim assist** (campaign only, optional): the crosshair slows down and follows an enemy
@@ -114,12 +122,20 @@ Everything below was made for this Android version:
   send each save to the right game.
 - **Export saved games**: every campaign's saves in one `.zip`, saved where you choose. It
   imports on another device, or unpacks into OpenMoHAA's folder on a PC.
-- 🆕 **Where the files are**: in the app's folder (Android/data) by default, or in
-  `OpenMoHAA` on the internal storage, where any file manager reaches them and they stay if
-  the app is uninstalled. Moving there asks for access to all files (the app only uses its
-  OpenMoHAA folder); you can move them back the same way.
-- 🆕 **Open the files in Android's Files app**: the game, mods, configs and saves are listed
+- **Move the game files**: they're in the app's folder (Android/data) by default. They can
+  go to:
+  - `OpenMoHAA` on the internal storage, where any file manager reaches them and they stay if
+    the app is uninstalled. This asks for access to all files (the app only uses its
+    OpenMoHAA folder).
+  - 🆕 the **memory card** (the app's folder on it; no permission needed). The app checks
+    there's room first. If the card is taken out, the launcher says so instead of offering to
+    import the game again, and picks the card up again as soon as it's back.
+
+  You can move them back the same way.
+- **Open the files in Android's Files app**: the game, mods, configs and saves are listed
   under "OpenMoHAA" in its side menu, wherever they are, to copy, edit or delete.
+
+![Moving the game files: internal storage or memory card](docs/screenshots/en-move.jpg)
 
 ### Settings
 
@@ -132,6 +148,7 @@ Everything below was made for this Android version:
 | Resolution | Native, or 900, 720 or 540 lines (the width follows the screen's shape) |
 | Aspect ratio | Widescreen, **menus in 4:3**, 4:3 (4:3 screens start on 4:3) |
 | Graphics quality | Custom (the game's menus), low, medium, **high**, very high |
+| 🆕 Brightness | 80% to 200% (**100%**), with a preview |
 | Frame rate | 30, **60** (default), 90, **120**, unlimited |
 | HUD size | 100%, **125%** (default), 150% |
 | Scanline filter | **Off**, light, medium, strong |
@@ -148,6 +165,14 @@ Everything below was made for this Android version:
 - **Graphics presets** set texture detail and filtering, level of detail, shadows,
   effects, decals and smoke. A new install starts on High (the game's defaults); if you
   already played, Custom keeps what you set in the game's own menus.
+- 🆕 **Brightness** has its own page: a scene from your saved games (the game keeps a
+  picture with each save; the darkest comes first) brightens or darkens as you slide, the way
+  the game will look. Tap the picture or use LB / RB for another scene. On Android the game
+  used to brighten only the textures, so shadows stayed black; now the lighting gets
+  brighter too, as it does on a PC.
+
+![The brightness page](docs/screenshots/en-brightness.jpg)
+
 - **Menus in 4:3**: the game's menus and videos were drawn for 4:3 and stretched on wide
   screens; this draws them in a 4:3 area with black sides, and play stays widescreen.
 
@@ -200,7 +225,9 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
 
 ### Fixes in the game
 
-- 🆕 The weapon in your hands is drawn from closer to the eye than the rest of the world, so
+- 🆕 Brightness also brightens the levels' lighting (shadows stayed black before).
+- 🆕 Sliders in the game's menus can be dragged by touch.
+- The weapon in your hands is drawn from closer to the eye than the rest of the world, so
   mods that hold it close (iron sights) no longer have it cut off.
 - Online play: the server browser no longer crashes the game, and it lists servers again.
 - Switching a mod off really turns it off (the engine kept loading switched-off files).
@@ -211,7 +238,7 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
 
 ## Touch controls
 
-![On-screen touch controls in a mission, on a Galaxy S23](docs/screenshots/touch.jpg)
+![On-screen touch controls in a mission, with the default layout](docs/screenshots/touch.jpg)
 
 For playing on a phone without a controller. By default (**Automatic**) the on-screen controls
 show only while no controller is connected: plug one in or pair it, even mid-game, and they
@@ -220,16 +247,23 @@ ignores touches, so a stray touch does nothing).
 
 - **Move:** the left part of the screen; a stick appears where your thumb lands.
 - **Aim:** drag anywhere on the right part, including from the buttons. Slow drags are
-  precise; fast swipes turn faster, for quick turns. With **gyro aiming**, turning the
-  phone fine-tunes the aim.
+  precise; fast swipes turn faster, for quick turns (🆕 **Touch aim acceleration** on the
+  Controls page turns that off). With **gyro aiming**, turning the phone fine-tunes the aim.
 - **Buttons:** fire and aim (held), reload, jump, crouch, use, weapon (which also picks
-  the grenade), item and menu.
+  the grenade), item and menu. 🆕 By default they're up the right side, leaving the lower
+  right free for turning the view.
   Fire, aim and jump act as soon as they are touched; the others act on a tap, and a drag
   that starts on them turns the view instead.
 - **Keyboard:** the button at the left edge opens Android's keyboard (it moves clear of a
   front camera in the screen).
 - **Menus:** tap what you want, as on any app (also with a controller connected, unless
-  touch is set to Never). Without a controller, the launcher's pages have a back button.
+  touch is set to Never). 🆕 Hold and drag to move sliders. Without a controller, the
+  launcher's pages have a back button.
+- 🆕 **Layout editor** (Controls → Edit the touch controls): drag a button to move it, pinch
+  it or use − / + to resize it (60% to 200%), and set how visible the controls are (50% to
+  300%). Default puts everything back.
+
+![The touch controls' layout editor](docs/screenshots/en-layout.jpg)
 
 A controller is still the best way to play: aiming with a stick is more precise.
 
@@ -254,9 +288,10 @@ A controller is still the best way to play: aiming with a stick is more precise.
 | Retroid Pocket Nova | Snapdragon 8 Gen 2 (QCS8550) | Native resolution (1280×960, 4:3), 120 FPS |
 | Retroid Pocket 5 | Snapdragon 865 | Native resolution (1080p), steady 60 FPS |
 | Samsung Galaxy S23 (Android 16) | Snapdragon 8 Gen 2 | Native resolution, 120 FPS; installed from the GOG installer in about 2 minutes |
+| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Native resolution (1080p), High preset, steady 60 FPS (tested by Joel Lima) |
 
-Other devices with similar chips should work. Reports are welcome in
-[Issues](../../issues).
+The RG55G1 has an entry-level chip, so the game doesn't need a high-end device. Other devices
+with similar chips should work. Reports are welcome in [Issues](../../issues).
 
 ## Installing
 

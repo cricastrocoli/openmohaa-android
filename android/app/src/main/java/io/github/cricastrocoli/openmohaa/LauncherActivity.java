@@ -58,7 +58,7 @@ public class LauncherActivity extends Activity {
     private static final String GITHUB_URL = "https://github.com/cricastrocoli/openmohaa-android";
     private static final String YOUTUBE_URL = "https://www.youtube.com/@cricas";
 
-    private enum Page { HOME, SETTINGS, CONTROLS, FILES, MODS }
+    private enum Page { HOME, SETTINGS, CONTROLS, FILES, MODS, BRIGHTNESS }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Prefs prefs;
@@ -80,6 +80,9 @@ public class LauncherActivity extends Activity {
     // Sent to Android's settings for the storage permission, to move the files on return.
     private boolean askedShared;
     private boolean lostShared;  // the notice that the permission is gone was shown
+    private boolean lostCard;    // the notice that the memory card is missing was shown
+    private boolean wasCardGone;
+    private long sharedMoveSize = -1;  // the files' size, measured before the permission screen
     private TextView importText;
     private ProgressBar importBar;
 
@@ -196,11 +199,39 @@ public class LauncherActivity extends Activity {
     protected void onStart() {
         super.onStart();
         ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE)).registerInputDeviceListener(devices, ui);
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_REMOVED);
+        f.addAction(Intent.ACTION_MEDIA_EJECT);
+        f.addDataScheme("file");
+        registerReceiver(cards, f);
     }
+
+    // A memory card going in or out while the launcher is open: the pages follow (the card
+    // with the files back: the notice goes and Play comes back, without a tap).
+    private final android.content.BroadcastReceiver cards = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            ui.postDelayed(() -> {
+                if (isFinishing() || importing) return;
+                boolean gone = cardGone();
+                if (gone == wasCardGone) return;
+                wasCardGone = gone;
+                if (!gone) {
+                    lostCard = false;
+                    if (cardDialog != null && cardDialog.isShowing()) cardDialog.dismiss();
+                }
+                refreshStatus();
+                if (page == Page.HOME || page == Page.FILES) showPage(page);
+            }, 500);  // the card's folder can lag the broadcast a little
+        }
+    };
 
     @Override
     protected void onStop() {
         ((android.hardware.input.InputManager) getSystemService(INPUT_SERVICE)).unregisterInputDeviceListener(devices);
+        unregisterReceiver(cards);
         super.onStop();
     }
 
@@ -217,12 +248,19 @@ public class LauncherActivity extends Activity {
         if (!importing) refreshStatus();
         if (askedShared) {
             askedShared = false;
-            if (GameData.sharedAllowed(this)) moveFiles(true);
+            if (GameData.sharedAllowed(this)) moveFiles(GameData.LOC_SHARED, sharedMoveSize);
             else if (page == Page.FILES && importText != null) importText.setText(R.string.location_denied);
-        } else if (prefs.sharedStorage() && !GameData.sharedAllowed(this) && !lostShared && !importing) {
+        } else if (prefs.location() == GameData.LOC_SHARED && !GameData.sharedAllowed(this) && !lostShared && !importing) {
             lostShared = true;
             sharedPermissionLost();
+        } else if (cardGone() && !lostCard && !importing) {
+            lostCard = true;
+            cardMissing();
         }
+        // The card came back (or went) while the app was away: the home page follows.
+        boolean gone = cardGone();
+        if (gone != wasCardGone && page == Page.HOME && !importing) showPage(Page.HOME);
+        wasCardGone = gone;
         // Back from Android's confirmation without the update (cancelled; it doesn't always
         // say so): the notice offers it again.
         if (updating && confirmShown) {
@@ -248,6 +286,7 @@ public class LauncherActivity extends Activity {
             case CONTROLS: v = controlsPage(); break;
             case FILES: v = filesPage(); break;
             case MODS: v = modsPage(); break;
+            case BRIGHTNESS: v = brightnessPage(); break;
             default: v = homePage(); break;
         }
         pageHolder.addView(v, match());
@@ -264,7 +303,13 @@ public class LauncherActivity extends Activity {
     private void refreshStatus() {
         boolean ready = GameData.installed(this)[0];
         statusDot.setTextColor(ready ? OK : WARN);
-        statusText.setText(ready ? R.string.status_ready : R.string.status_missing);
+        statusText.setText(ready ? R.string.status_ready : cardGone() ? R.string.status_card_missing : R.string.status_missing);
+    }
+
+    // The files are on a memory card that isn't in: the game isn't gone, and importing it again
+    // (into the app's folder) would only leave a second copy behind when the card comes back.
+    private boolean cardGone() {
+        return prefs.location() == GameData.LOC_CARD && GameData.cardRoot(this) == null;
     }
 
     private View homePage() {
@@ -282,8 +327,11 @@ public class LauncherActivity extends Activity {
         page.setGravity(tall ? Gravity.TOP : Gravity.CENTER_VERTICAL);
         if (tall) page.setPadding(0, dp(14), 0, 0);
 
-        page.addView(text(getString(ready ? R.string.home_ready : R.string.home_missing), 34, INK, true));
-        TextView sub = text(ready ? summary() : getString(R.string.home_missing_sub), 15, INK_DIM, false);
+        boolean noCard = !ready && cardGone();
+        page.addView(text(getString(ready ? R.string.home_ready : noCard ? R.string.home_card_missing
+                : R.string.home_missing), 34, INK, true));
+        TextView sub = text(ready ? summary() : getString(noCard ? R.string.home_card_missing_sub
+                : R.string.home_missing_sub), 15, INK_DIM, false);
         sub.setPadding(0, dp(4), 0, ready ? dp(10) : dp(22));
         page.addView(sub);
         if (ready) {
@@ -299,7 +347,11 @@ public class LauncherActivity extends Activity {
         grid.setClipChildren(false);
         page.setClipChildren(false);
         // The big card: play, or import when the files are missing.
-        View main = card(getString(ready ? R.string.play : R.string.import_files),
+        View main = noCard
+                ? card(getString(R.string.card_missing_card), getString(R.string.card_missing_card_sub), "▣", true, v -> {
+                    if (GameData.installed(this)[0]) showPage(Page.HOME); else cardMissing();
+                })
+                : card(getString(ready ? R.string.play : R.string.import_files),
                 ready ? getString(R.string.play_sub, gameName(prefs.game())) : getString(R.string.import_sub),
                 ready ? "▶" : "⤓", true, v -> {
                     if (GameData.installed(this)[0]) play(); else showPage(Page.FILES);
@@ -453,6 +505,15 @@ public class LauncherActivity extends Activity {
             public String label() { return getString(names[prefs.graphics()]); }
             public void change(int s) { prefs.setGraphics(wrap(prefs.graphics() + s, names.length)); }
         });
+        // Brightness: ◀ ▶ change it here; selecting it opens its page, with a preview.
+        View bright = option(list, R.string.setting_brightness, R.string.setting_brightness_desc, new Choice() {
+            public String label() { return Prefs.BRIGHTNESS[prefs.brightness()] + "%"; }
+            public void change(int s) {
+                prefs.setBrightness(Math.max(0, Math.min(Prefs.BRIGHTNESS.length - 1, prefs.brightness() + s)));
+            }
+        });
+        bright.setContentDescription(getString(R.string.setting_brightness));
+        bright.setOnClickListener(v -> showPage(Page.BRIGHTNESS));
         option(list, R.string.setting_fps, R.string.setting_fps_desc, new Choice() {
             public String label() {
                 int f = Prefs.FRAME_RATES[prefs.frameRate()];
@@ -544,6 +605,172 @@ public class LauncherActivity extends Activity {
         return r;
     }
 
+    // ---- Brightness ------------------------------------------------------------------------
+
+    // A preview of the game's brightness: a scene from the player's own saved games (the game
+    // keeps a picture with each save), darkest first, brightened the way the engine does it.
+    private static final class Shot {
+        final Bitmap picture;   // already in the screen's shape
+        final boolean save;     // a save's picture or a briefing (a file: no gamma in it)
+        final float gamma;      // the gamma the picture was taken with
+        Shot(Bitmap picture, boolean save, float gamma) { this.picture = picture; this.save = save; this.gamma = gamma; }
+    }
+
+    private final java.util.List<Shot> shots = new java.util.ArrayList<>();
+    private int shot;
+    private ImageView shotView;
+    private TextView shotCaption;
+    private Bitmap shotOut;
+
+    private View brightnessPage() {
+        LinearLayout list = pageColumn(R.string.setting_brightness);
+        shots.clear();
+        shot = 0;
+        shotOut = null;
+
+        // The picture: a tap shows the next one.
+        shotView = new ImageView(this);
+        shotView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        shotView.setOnClickListener(v -> stepShot(1));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        plp.leftMargin = dp(20);
+        plp.rightMargin = dp(24);
+        list.addView(shotView, plp);
+        shotCaption = text("", 13, INK_DIM, false);
+        shotCaption.setGravity(Gravity.CENTER);
+        shotCaption.setPadding(0, dp(6), 0, dp(8));
+        list.addView(shotCaption);
+
+        // The slider: dragged by touch, or ◀ ▶ while its row has the focus.
+        LinearLayout r = row();
+        r.setPadding(dp(18), dp(10), dp(18), dp(10));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView l = text(getString(R.string.setting_brightness), 17, INK, true);
+        texts.addView(l);
+        TextView d = text(getString(R.string.brightness_desc), 13, INK_DIM, false);
+        texts.addView(d);
+        r.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        bar.setMax(Prefs.BRIGHTNESS.length - 1);
+        bar.setProgress(prefs.brightness());
+        bar.setFocusable(false);  // the row takes the focus and the D-pad
+        android.content.res.ColorStateList gold = android.content.res.ColorStateList.valueOf(GOLD);
+        bar.setProgressTintList(gold);
+        bar.setThumbTintList(gold);
+        r.addView(bar, new LinearLayout.LayoutParams(0, dp(48), 1));
+        TextView value = text(Prefs.BRIGHTNESS[prefs.brightness()] + "%", 17, GOLD, true);
+        value.setMinWidth(dp(64));
+        value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        r.addView(value);
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar b, int p, boolean user) {
+                prefs.setBrightness(p);
+                value.setText(Prefs.BRIGHTNESS[p] + "%");
+                renderShot();
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            public void onStopTrackingTouch(android.widget.SeekBar b) {}
+        });
+        focusable(r, new TextView[]{l, d, value}, v -> {});
+        r.setOnKeyListener((v, code, e) -> {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            int step = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0;
+            if (step == 0) return false;
+            bar.setProgress(Math.max(0, Math.min(bar.getMax(), bar.getProgress() + step)));
+            return true;
+        });
+        list.addView(r, listItem());
+        defaultFocus = r;
+
+        loadShots();
+        return list;
+    }
+
+    private void loadShots() {
+        int w = 640, h = Math.max(1, Math.round(640f * screenH / Math.max(1, screenW)));
+        int game = prefs.game();
+        new Thread(() -> {
+            // The darkest scenes first: they show the difference best. Near-black ones (a fade)
+            // go last.
+            java.util.List<Object[]> found = new java.util.ArrayList<>();
+            for (java.io.File f : GameData.savePictures(this, game, 60)) {
+                try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                    Bitmap b = Tga.decode(in);
+                    float lum = meanLuminance(b);
+                    // The picture squeezes the whole screen into a square: back to its shape.
+                    found.add(new Object[]{Bitmap.createScaledBitmap(b, w, h, true), lum < 8 ? 999f : lum,
+                            prefs.gammaAt(f.lastModified())});
+                } catch (java.io.IOException | RuntimeException ignored) {
+                }
+            }
+            java.util.Collections.sort(found, (a, b) -> Float.compare((Float) a[1], (Float) b[1]));
+            java.util.List<Shot> list = new java.util.ArrayList<>();
+            for (Object[] o : found) list.add(new Shot((Bitmap) o[0], true, (Float) o[2]));
+            if (list.isEmpty()) {
+                Bitmap b = GameData.briefingPicture(this);
+                if (b != null) list.add(new Shot(b, false, 1f));
+            }
+            ui.post(() -> {
+                if (page != Page.BRIGHTNESS || isFinishing()) return;
+                shots.clear();
+                shots.addAll(list);
+                shot = 0;
+                showShot();
+            });
+        }, "shots").start();
+    }
+
+    private static float meanLuminance(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        long sum = 0;
+        for (int c : px) sum += (((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114) / 1000;
+        return sum / (float) px.length;
+    }
+
+    private void stepShot(int step) {
+        if (shots.size() < 2) return;
+        shot = ((shot + step) % shots.size() + shots.size()) % shots.size();
+        showShot();
+    }
+
+    private void showShot() {
+        if (shotView == null) return;
+        if (shots.isEmpty()) {
+            shotCaption.setText(R.string.brightness_none);
+            return;
+        }
+        Shot s = shots.get(shot);
+        shotOut = Bitmap.createBitmap(s.picture.getWidth(), s.picture.getHeight(), Bitmap.Config.ARGB_8888);
+        shotView.setImageBitmap(shotOut);
+        shotCaption.setText(s.save ? getString(R.string.brightness_picture, shot + 1, shots.size())
+                : getString(R.string.brightness_no_saves));
+        renderShot();
+    }
+
+    // The engine (without hardware gamma) maps each colour value i to 255 * (i/255)^(1/gamma)
+    // as textures load. A save's picture already went through the gamma of its run, so undoing
+    // that and applying the new one is one power: (c/255)^(old/new). (Approximate in the
+    // darkest parts: brightening the picture can't bring back what 8 bits lost.)
+    private void renderShot() {
+        if (shots.isEmpty() || shotOut == null) return;
+        Shot s = shots.get(shot);
+        float e = s.gamma / prefs.gamma();
+        int[] lut = new int[256];
+        for (int i = 0; i < 256; i++) lut[i] = Math.min(255, Math.round(255 * (float) Math.pow(i / 255f, e)));
+        int w = s.picture.getWidth(), h = s.picture.getHeight();
+        int[] px = new int[w * h];
+        s.picture.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            px[i] = 0xff000000 | (lut[(c >> 16) & 255] << 16) | (lut[(c >> 8) & 255] << 8) | lut[c & 255];
+        }
+        shotOut.setPixels(px, 0, w, 0, 0, w, h);
+        shotView.invalidate();
+    }
+
     // ---- Controls --------------------------------------------------------------------------
 
     private static final int[] ACTION_LABELS = {R.string.act_fire, R.string.act_altfire, R.string.act_jump,
@@ -557,12 +784,29 @@ public class LauncherActivity extends Activity {
         TextView desc = text(getString(R.string.controls_desc), 14, INK_DIM, false);
         desc.setPadding(dp(4), 0, 0, dp(10));
         list.addView(desc);
-        // Touch controls first; the buttons' rows follow (finishCapture counts on that order).
+        // Touch controls, touch aim acceleration and the layout editor first; the buttons' rows follow
+        // (finishCapture counts on that order).
         option(list, R.string.setting_touch, R.string.setting_touch_desc, new Choice() {
             final int[] names = {R.string.touch_auto, R.string.touch_always, R.string.touch_never};
             public String label() { return getString(names[prefs.touchMode()]); }
             public void change(int s) { prefs.setTouchMode(wrap(prefs.touchMode() + s, 3)); }
         });
+        option(list, R.string.setting_touch_accel, R.string.setting_touch_accel_desc, new Choice() {
+            public String label() { return getString(prefs.touchAccel() ? R.string.on : R.string.off); }
+            public void change(int s) { prefs.setTouchAccel(!prefs.touchAccel()); }
+        });
+        // The layout editor: where the touch buttons sit, their sizes and how visible they are.
+        LinearLayout layoutRow = row();
+        layoutRow.setPadding(dp(18), dp(12), dp(18), dp(12));
+        LinearLayout layoutTexts = new LinearLayout(this);
+        layoutTexts.setOrientation(LinearLayout.VERTICAL);
+        TextView ll = text("✥  " + getString(R.string.layout_open), 17, GOLD, true);
+        layoutTexts.addView(ll);
+        TextView ld = text(getString(R.string.layout_open_desc), 13, INK_DIM, false);
+        layoutTexts.addView(ld);
+        layoutRow.addView(layoutTexts);
+        focusable(layoutRow, new TextView[]{ll, ld}, v -> startActivity(new Intent(this, TouchLayoutActivity.class)));
+        list.addView(layoutRow, listItem());
         View first = null;
         for (int i = 0; i < Prefs.ACTIONS.length; i++) {
             final int action = i;
@@ -636,7 +880,7 @@ public class LauncherActivity extends Activity {
         // Rebuild so a swapped action shows its new button too; keep the focus on the row.
         showPage(Page.CONTROLS);
         ViewGroup list = (ViewGroup) ((ScrollView) pageHolder.getChildAt(0)).getChildAt(0);
-        View row = list.getChildAt(3 + action);  // title, description, touch controls, then the actions
+        View row = list.getChildAt(5 + action);  // title, description, touch controls, touch aim acceleration, layout editor, then the actions
         if (row != null) row.requestFocus();
     }
 
@@ -657,10 +901,15 @@ public class LauncherActivity extends Activity {
                     15, have[i] ? OK : INK_DIM, false));
             list.addView(r);
         }
-        TextView storage = text(getString(R.string.files_storage,
-                Formatter.formatFileSize(this, GameData.sizeOnDisk(GameData.gameDir(this)))), 14, INK_DIM, false);
+        // Measured off the UI thread: thousands of files take a while on a memory card.
+        TextView storage = text(getString(R.string.files_storage, "…"), 14, INK_DIM, false);
         storage.setPadding(dp(18), dp(4), 0, dp(12));
         list.addView(storage);
+        java.io.File gameDir = GameData.gameDir(this);
+        new Thread(() -> {
+            long used = GameData.sizeOnDisk(gameDir);
+            ui.post(() -> storage.setText(getString(R.string.files_storage, Formatter.formatFileSize(this, used))));
+        }, "used").start();
 
         // From files first: the GOG installer, the simplest way.
         LinearLayout fileRow = row();
@@ -694,14 +943,20 @@ public class LauncherActivity extends Activity {
         list.addView(exportRow, listItem());
 
         // Where the files are: the app's folder (Android/data, hidden from file managers since
-        // Android 11) or OpenMoHAA on the internal storage.
-        boolean shared = prefs.sharedStorage() && GameData.sharedAllowed(this);
+        // Android 11), OpenMoHAA on the internal storage, or the app's folder on a memory card.
+        int loc = currentLocation();
         LinearLayout whereRow = row();
         whereRow.setPadding(dp(18), dp(14), dp(18), dp(14));
-        TextView wl = text("⇄  " + getString(R.string.files_location,
-                getString(shared ? R.string.files_location_shared : R.string.files_location_app)), 17, GOLD, true);
-        whereRow.addView(wl);
-        focusable(whereRow, new TextView[]{wl}, v -> { if (!importing) chooseLocation(); });
+        // Said as the action (move), with where they are now under it.
+        LinearLayout whereTexts = new LinearLayout(this);
+        whereTexts.setOrientation(LinearLayout.VERTICAL);
+        TextView wl = text("⇄  " + getString(R.string.files_move), 17, GOLD, true);
+        whereTexts.addView(wl);
+        TextView wn = text(getString(R.string.files_location, getString(LOC_NAMES[loc])), 14, INK_DIM, false);
+        wn.setPadding(dp(30), dp(2), 0, 0);
+        whereTexts.addView(wn);
+        whereRow.addView(whereTexts);
+        focusable(whereRow, new TextView[]{wl, wn}, v -> { if (!importing) chooseLocation(); });
         list.addView(whereRow, listItem());
 
         // The same files through Android's Files app (FilesProvider), wherever they are.
@@ -711,8 +966,7 @@ public class LauncherActivity extends Activity {
         openRow.addView(ol);
         focusable(openRow, new TextView[]{ol}, v -> openInFiles());
         list.addView(openRow, listItem());
-        TextView where = text(getString(R.string.files_location_desc,
-                shared ? GameData.SHARED_FOLDER : "Android/data/" + getPackageName()), 14, INK_DIM, false);
+        TextView where = text(getString(R.string.files_location_desc, locationPlace(loc)), 14, INK_DIM, false);
         where.setPadding(dp(18), dp(4), 0, dp(8));
         list.addView(where);
 
@@ -730,17 +984,88 @@ public class LauncherActivity extends Activity {
 
     // ---- Where the files are ----------------------------------------------------------------
 
+    private static final int[] LOC_NAMES = {R.string.files_location_app, R.string.files_location_shared,
+            R.string.files_location_card};
+    private static final int[] LOC_OPTIONS = {R.string.location_opt_app, R.string.location_opt_shared,
+            R.string.location_opt_card};
+
+    // Where the files are being used from now (a location that can't be used falls back to
+    // the app's folder, see GameData.root).
+    private int currentLocation() {
+        int loc = prefs.location();
+        return GameData.rootFor(this, loc) != null ? loc : GameData.LOC_APP;
+    }
+
+    private String locationPlace(int loc) {
+        if (loc == GameData.LOC_SHARED) return GameData.SHARED_FOLDER;
+        if (loc == GameData.LOC_CARD) return getString(R.string.location_place_card);
+        return "Android/data/" + getPackageName();
+    }
+
+    // The other places the files can go (the memory card only when one is in), then what the
+    // move means, with the room it needs.
     private void chooseLocation() {
-        boolean shared = prefs.sharedStorage() && GameData.sharedAllowed(this);
+        int cur = currentLocation();
+        java.util.List<Integer> to = new java.util.ArrayList<>();
+        for (int l = 0; l < 3; l++) {
+            if (l == cur || (l == GameData.LOC_CARD && GameData.cardRoot(this) == null)) continue;
+            to.add(l);
+        }
+        String[] items = new String[to.size()];
+        for (int i = 0; i < items.length; i++) items[i] = getString(LOC_OPTIONS[to.get(i)]);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(getString(R.string.location_pick, getString(LOC_NAMES[cur])))
+                .setItems(items, (d, w) -> confirmLocation(to.get(w)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    // Measuring thousands of files takes a while on a memory card: off the UI thread.
+    private void confirmLocation(int loc) {
+        java.io.File from = GameData.root(this);
+        if (importText != null) importText.setText(R.string.location_measuring);
+        new Thread(() -> {
+            long size = GameData.filesSize(from);
+            ui.post(() -> {
+                if (isFinishing() || importing) return;
+                if (importText != null) importText.setText("");
+                confirmLocation(loc, size);
+            });
+        }, "measure").start();
+    }
+
+    private void confirmLocation(int loc, long size) {
+        String sizeText = Formatter.formatShortFileSize(this, size);
+        int msg = loc == GameData.LOC_SHARED ? R.string.location_to_shared
+                : loc == GameData.LOC_CARD ? R.string.location_to_card : R.string.location_to_app;
         new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle(R.string.location_title)
-                .setMessage(shared ? R.string.location_to_app : R.string.location_to_shared)
+                .setMessage(getString(msg) + "\n\n" + getString(R.string.location_size, sizeText))
                 .setPositiveButton(R.string.location_move, (d, w) -> {
-                    if (shared) moveFiles(false);
-                    else if (GameData.sharedAllowed(this)) moveFiles(true);
-                    else askSharedPermission();
+                    if (loc == GameData.LOC_SHARED && !GameData.sharedAllowed(this)) {
+                        sharedMoveSize = size;
+                        askSharedPermission();
+                    }
+                    else moveFiles(loc, size);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    // The memory card with the files isn't there: put it back, or use the app's folder.
+    private android.app.AlertDialog cardDialog;
+
+    private void cardMissing() {
+        if (cardDialog != null && cardDialog.isShowing()) return;
+        cardDialog = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.location_card_missing_title)
+                .setMessage(R.string.location_card_missing)
+                .setPositiveButton(android.R.string.ok, (d, w) -> lostCard = false)
+                .setNegativeButton(R.string.location_use_app, (d, w) -> {
+                    prefs.setLocation(GameData.LOC_APP);
+                    showPage(page);
+                })
+                .setCancelable(false)
                 .show();
     }
 
@@ -767,7 +1092,7 @@ public class LauncherActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode != REQ_STORAGE) return;
-        if (GameData.sharedAllowed(this)) moveFiles(true);
+        if (GameData.sharedAllowed(this)) moveFiles(GameData.LOC_SHARED, sharedMoveSize);
         else if (importText != null) importText.setText(R.string.location_denied);
     }
 
@@ -779,16 +1104,29 @@ public class LauncherActivity extends Activity {
                 .setMessage(R.string.location_lost)
                 .setPositiveButton(R.string.location_grant, (d, w) -> askSharedPermission())
                 .setNegativeButton(R.string.location_use_app, (d, w) -> {
-                    prefs.setSharedStorage(false);
+                    prefs.setLocation(GameData.LOC_APP);
                     showPage(page);
                 })
                 .setCancelable(false)
                 .show();
     }
 
-    private void moveFiles(boolean toShared) {
-        java.io.File from = toShared ? GameData.appRoot(this) : GameData.sharedRoot();
-        java.io.File to = toShared ? GameData.sharedRoot() : GameData.appRoot(this);
+    // size: what the files take, measured for the confirmation (-1: unknown, no room check).
+    private void moveFiles(int loc, long size) {
+        java.io.File from = GameData.root(this);
+        java.io.File to = GameData.rootFor(this, loc);
+        if (to == null) return;
+        to.mkdirs();
+        // To another storage it's a copy: there must be room for all of it (and a little more).
+        if (size >= 0 && !GameData.sameVolume(this, from, to)) {
+            long need = size, free = to.getUsableSpace();
+            if (free < need + (64L << 20)) {
+                showPage(Page.FILES);
+                importText.setText(getString(R.string.location_no_space,
+                        Formatter.formatShortFileSize(this, need), Formatter.formatShortFileSize(this, free)));
+                return;
+            }
+        }
         importing = true;
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         showPage(Page.FILES);
@@ -799,13 +1137,12 @@ public class LauncherActivity extends Activity {
                 if (importBar != null) importBar.setProgress(total > 0 ? (int) (done * 1000 / total) : 0);
                 if (importText != null) importText.setText(getString(R.string.location_moving, pct) + "\n" + file);
             }));
-            if (err == null) prefs.setSharedStorage(toShared);
+            if (err == null) prefs.setLocation(loc);
             ui.post(() -> {
                 importing = false;
                 getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 showPage(Page.FILES);
-                importText.setText(err == null ? getString(R.string.location_done,
-                        toShared ? GameData.SHARED_FOLDER : "Android/data/" + getPackageName())
+                importText.setText(err == null ? getString(R.string.location_done, locationPlace(loc))
                         : getString(R.string.location_error, err));
                 loadBackground();
             });
@@ -889,11 +1226,13 @@ public class LauncherActivity extends Activity {
     }
 
     private void pickImportFolder() {
+        if (cardGone()) { cardMissing(); return; }  // see cardGone
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         startActivityForResult(i, REQ_IMPORT);
     }
 
     private void pickImportFile() {
+        if (cardGone()) { cardMissing(); return; }  // see cardGone
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
@@ -1100,6 +1439,7 @@ public class LauncherActivity extends Activity {
         args.add("+set");
         args.add("rp_root");
         args.add(GameData.root(this).getAbsolutePath());
+        prefs.recordRunGamma(prefs.gamma(), System.currentTimeMillis());  // for save pictures
         i.putExtra(GameActivity.EXTRA_ARGS, args.toArray(new String[0]));
         int[] r = prefs.renderSize(screenW, screenH);
         i.putExtra(GameActivity.EXTRA_WIDTH, r[0]);
@@ -1142,6 +1482,11 @@ public class LauncherActivity extends Activity {
             }
             return true;
         }
+        if ((code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1) && page == Page.BRIGHTNESS) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0)
+                stepShot(code == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1);
+            return true;
+        }
         if ((code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_R1) && page == Page.HOME) {
             if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0)
                 stepGame(code == KeyEvent.KEYCODE_BUTTON_L1 ? -1 : 1);
@@ -1175,6 +1520,13 @@ public class LauncherActivity extends Activity {
 
     private void goBack() {
         if (importing) return;
+        if (page == Page.BRIGHTNESS) {
+            // Back to Settings, on the brightness row.
+            showPage(Page.SETTINGS);
+            View row = findCard((ViewGroup) pageHolder.getChildAt(0), getString(R.string.setting_brightness));
+            if (row != null) pageHolder.post(row::requestFocus);
+            return;
+        }
         if (page != Page.HOME) {
             Page from = page;
             showPage(Page.HOME);
@@ -1212,7 +1564,8 @@ public class LauncherActivity extends Activity {
         hints.removeAllViews();
         hint("✥", R.string.hint_move);
         hint("A", p == Page.MODS ? R.string.hint_toggle : R.string.hint_select);
-        if (p == Page.SETTINGS) hint("◀▶", R.string.hint_change);
+        if (p == Page.SETTINGS || p == Page.BRIGHTNESS) hint("◀▶", R.string.hint_change);
+        if (p == Page.BRIGHTNESS) hint("LB RB", R.string.hint_picture);
         if (p == Page.MODS) hint("Y", R.string.hint_remove);
         if (p == Page.HOME && GameData.installed(this)[0]) hint("LB RB", R.string.hint_campaign);
         hint("B", R.string.hint_back);
