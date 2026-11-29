@@ -17,7 +17,8 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 - 🆕 **Controles de toque do seu jeito**: mude cada botão de lugar e de tamanho, e o quanto
   eles aparecem, num editor de layout. Um novo layout padrão deixa o canto inferior direito
-  livre para girar a visão.
+  livre para girar a visão, e o analógico fica sempre no mesmo lugar (2.2.1; dá para ele
+  seguir o polegar, se preferir).
 - 🆕 **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
   clareiam de verdade: as sombras também, não só as texturas.
 - 🆕 **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
@@ -255,7 +256,9 @@ aparecem enquanto não há controle conectado: conecte ou pareie um, mesmo no me
 eles somem. Dá para mudar na página **Controles**: Automático, **Sempre** ou **Nunca** (a tela
 ignora toques, então um toque sem querer não faz nada).
 
-- **Andar:** a parte esquerda da tela; o analógico aparece onde o polegar encostar.
+- **Andar:** 🆕 um analógico fixo no canto inferior esquerdo (mude o lugar e o tamanho no
+  editor de layout). Com o **Analógico fixo** desligado (página Controles), ele aparece onde o
+  polegar encostar, na parte esquerda da tela.
 - **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões.
   Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa (🆕 a
   opção **Aceleração da mira por toque**, na página Controles, desliga isso). Com a **mira por
@@ -269,8 +272,8 @@ ignora toques, então um toque sem querer não faz nada).
 - **Menus:** toque no que quiser, como em qualquer app (também com controle conectado, a menos
   que o toque esteja em Nunca). 🆕 Segure e arraste para mover controles deslizantes. Sem
   controle, as páginas do launcher têm um botão de voltar.
-- 🆕 **Editor de layout** (Controles → Editar os controles de toque): arraste um botão para
-  mudá-lo de lugar, faça pinça nele ou use − / + para mudar o tamanho (60% a 200%), e ajuste o
+- 🆕 **Editor de layout** (Controles → Editar os controles de toque): arraste um botão ou o
+  analógico para mudá-lo de lugar, faça pinça nele ou use − / + para mudar o tamanho (60% a 200%), e ajuste o
   quanto os controles aparecem (50% a 300%). Padrão volta tudo ao original.
 
 ![O editor de layout dos controles de toque](docs/screenshots/pt-layout.jpg)

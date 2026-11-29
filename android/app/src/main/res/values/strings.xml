@@ -211,11 +211,13 @@
     <string name="layout_open">Edit the touch controls</string>
     <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are.</string>
     <string name="layout_title">Touch controls</string>
-    <string name="layout_hint">Drag a button to move it. Pinch it, or use − / +, to resize it. The stick is wherever your left thumb lands.</string>
+    <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. The stick stays where you put it with Fixed stick on (Controls page).</string>
     <string name="layout_size">Size</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">pick a button</string>
     <string name="layout_opacity">Visibility</string>
     <string name="layout_reset">Default</string>
     <string name="layout_save">Save</string>
+    <string name="setting_fixed_stick">Fixed stick</string>
+    <string name="setting_fixed_stick_desc">On: the touch stick stays in one place (move it in the layout editor). Off: it appears wherever your left thumb lands.</string>
 </resources>

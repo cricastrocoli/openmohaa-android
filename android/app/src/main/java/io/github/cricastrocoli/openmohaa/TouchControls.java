@@ -136,6 +136,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private static final Object STICK = new Object(), AIM = new Object();
     private float stickX, stickY, knobX, knobY;  // the stick's centre and the thumb, pixels
     private boolean stickHeld;
+    // The stick's place at rest (a hint, or its fixed place), moved and sized in the editor
+    // like a button. Its "action" in the saved layout is -1.
+    private static final int STICK_ID = -1;
+    private final Button stickHome = new Button(STICK_ID, 0, 0, 0, 60, false);
+    private boolean fixedStick;  // the launcher's option: the stick stays at stickHome
+
+    // The buttons and the stick: what the editor moves and the layout keeps.
+    private Button[] editable() {
+        Button[] all = java.util.Arrays.copyOf(buttons, buttons.length + 1);
+        all[buttons.length] = stickHome;
+        return all;
+    }
 
     public TouchControls(Context c, int mode) {
         this(c, mode, false);
@@ -149,6 +161,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         Prefs prefs = new Prefs(c);
         accel = prefs.touchAccel();
         opacity = prefs.touchOpacity();
+        fixedStick = prefs.fixedStick();
         applyLayout(prefs.touchLayout());
         dp = c.getResources().getDisplayMetrics().density;
         inputManager = (InputManager) c.getSystemService(Context.INPUT_SERVICE);
@@ -172,14 +185,14 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // ---- Layout (the editor) ---------------------------------------------------------------
 
     private void applyLayout(String s) {
-        for (Button b : buttons) { b.fx = b.fy = -1; b.scale = 1; }
+        for (Button b : editable()) { b.fx = b.fy = -1; b.scale = 1; }
         if (s == null || s.isEmpty()) return;
         for (String e : s.split(";")) {
             try {
                 int c = e.indexOf(':');
                 int action = Integer.parseInt(e.substring(0, c));
                 String[] v = e.substring(c + 1).split(",");
-                for (Button b : buttons) {
+                for (Button b : editable()) {
                     if (b.action != action) continue;
                     b.fx = clamp01(Float.parseFloat(v[0]));
                     b.fy = clamp01(Float.parseFloat(v[1]));
@@ -199,7 +212,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // The editor's result, for Prefs.setTouchLayout (only buttons moved or sized are listed).
     String layout() {
         StringBuilder sb = new StringBuilder();
-        for (Button b : buttons) {
+        for (Button b : editable()) {
             if (b.fx < 0 && b.scale == 1) continue;
             if (b.fx < 0) { b.fx = b.x / getWidth(); b.fy = b.y / getHeight(); }
             if (sb.length() > 0) sb.append(';');
@@ -243,8 +256,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             case MotionEvent.ACTION_DOWN: {
                 float x = e.getX(), y = e.getY();
                 selected = null;
-                for (int i = buttons.length - 1; i >= 0; i--) {
-                    Button b = buttons[i];
+                Button[] all = editable();
+                for (int i = all.length - 1; i >= 0; i--) {
+                    Button b = all[i];
                     float dx = x - b.x, dy = y - b.y, reach = Math.max(b.r * 1.15f, 24 * unit);
                     if (dx * dx + dy * dy <= reach * reach) { selected = b; dragDX = dx; dragDY = dy; break; }
                 }
@@ -450,11 +464,14 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 hit.pressedAt = android.os.SystemClock.uptimeMillis();
                 nativeAction(hit.action, true);
             }
-        } else if (x < getWidth() * 0.42f && !stickHeld) {
+        } else if (!stickHeld && (fixedStick ? onFixedStick(x, y) : x < getWidth() * 0.42f)) {
             fingers.put(id, STICK);
             stickHeld = true;
-            stickX = knobX = x;
-            stickY = knobY = y;
+            stickX = fixedStick ? stickHome.x : x;
+            stickY = fixedStick ? stickHome.y : y;
+            knobX = x;
+            knobY = y;
+            if (fixedStick) fingerMove(id, x, y, android.os.SystemClock.uptimeMillis());
         } else {
             fingers.put(id, AIM);
         }
@@ -465,8 +482,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float[] last = lastPos.get(id);
         if (what == null || last == null) return;
         if (what == STICK) {
-            float r = 60 * unit, dx = x - stickX, dy = y - stickY;
+            float r = stickHome.r, dx = x - stickX, dy = y - stickY;
             float len = (float) Math.sqrt(dx * dx + dy * dy);
+            if (fixedStick) {  // the base stays; the knob stops at its edge
+                float k = len > r ? r / len : 1;
+                knobX = stickX + dx * k;
+                knobY = stickY + dy * k;
+                float n = Math.min(1f, len / r), dead = 0.12f;
+                float m = n <= dead ? 0 : (n - dead) / (1 - dead);
+                float d = len > 0 ? len : 1;
+                nativeMove(dx / d * m, dy / d * m);
+                return;
+            }
             if (len > r) {  // the base follows a thumb that goes past the edge
                 stickX = x - dx / len * r;
                 stickY = y - dy / len * r;
@@ -567,9 +594,22 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         place(w, h);
     }
 
+    // A fixed stick takes a thumb that lands on it, or a little around it (thumbs land
+    // roughly).
+    private boolean onFixedStick(float x, float y) {
+        float dx = x - stickHome.x, dy = y - stickHome.y, reach = stickHome.r * 1.5f;
+        return dx * dx + dy * dy <= reach * reach;
+    }
+
     // Each button where it was designed to be (in dp from the right and bottom edges, scaled),
     // or where the player put it with the editor.
     private void place(int w, int h) {
+        stickHome.r = stickHome.radius * unit * stickHome.scale;
+        stickHome.x = stickHome.fx >= 0 ? stickHome.fx * w : 120 * unit;
+        stickHome.y = stickHome.fy >= 0 ? stickHome.fy * h : h - 110 * unit;
+        float sm = stickHome.r + 4 * unit;
+        if (w > 2 * sm) stickHome.x = Math.max(sm, Math.min(w - sm, stickHome.x));
+        if (h > 2 * sm) stickHome.y = Math.max(sm, Math.min(h - sm, stickHome.y));
         for (Button b : buttons) {
             b.r = b.radius * unit * b.scale;
             if (b.fx >= 0) {
@@ -650,14 +690,20 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             label.setAlpha(a(210));
             c.drawText(text, b.x, b.y + label.getTextSize() * 0.35f, label);
         }
-        // The stick: where the thumb holds it, or a hint of it at rest.
-        float r = 60 * unit;
-        float cx = stickHeld ? stickX : 120 * unit, cy = stickHeld ? stickY : getHeight() - 110 * unit;
-        fill.setColor(Color.argb(a(stickHeld ? 50 : 30), 20, 22, 16));
+        // The stick: where the thumb holds it, or a hint of it at rest (a fixed one, plainer).
+        float r = stickHome.r;
+        float cx = stickHeld ? stickX : stickHome.x, cy = stickHeld ? stickY : stickHome.y;
+        if (edit && selected == stickHome) {
+            ring.setColor(Color.argb(230, 230, 190, 90));
+            ring.setStrokeWidth(4 * dp);
+            c.drawCircle(cx, cy, r + 6 * dp, ring);
+            ring.setStrokeWidth(2 * dp);
+        }
+        fill.setColor(Color.argb(a(stickHeld ? 50 : fixedStick ? 45 : 30), 20, 22, 16));
         c.drawCircle(cx, cy, r, fill);
-        ring.setColor(Color.argb(a(stickHeld ? 120 : 60), 235, 228, 205));
+        ring.setColor(Color.argb(a(stickHeld ? 120 : fixedStick ? 100 : 60), 235, 228, 205));
         c.drawCircle(cx, cy, r, ring);
         fill.setColor(Color.argb(a(stickHeld ? 150 : 60), 235, 228, 205));
-        c.drawCircle(stickHeld ? knobX : cx, stickHeld ? knobY : cy, 24 * unit, fill);
+        c.drawCircle(stickHeld ? knobX : cx, stickHeld ? knobY : cy, 24 * unit * stickHome.scale, fill);
     }
 }

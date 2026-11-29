@@ -784,7 +784,7 @@ public class LauncherActivity extends Activity {
         TextView desc = text(getString(R.string.controls_desc), 14, INK_DIM, false);
         desc.setPadding(dp(4), 0, 0, dp(10));
         list.addView(desc);
-        // Touch controls, touch aim acceleration and the layout editor first; the buttons' rows follow
+        // Touch controls, touch aim acceleration, fixed stick and the layout editor first; the buttons' rows follow
         // (finishCapture counts on that order).
         option(list, R.string.setting_touch, R.string.setting_touch_desc, new Choice() {
             final int[] names = {R.string.touch_auto, R.string.touch_always, R.string.touch_never};
@@ -794,6 +794,10 @@ public class LauncherActivity extends Activity {
         option(list, R.string.setting_touch_accel, R.string.setting_touch_accel_desc, new Choice() {
             public String label() { return getString(prefs.touchAccel() ? R.string.on : R.string.off); }
             public void change(int s) { prefs.setTouchAccel(!prefs.touchAccel()); }
+        });
+        option(list, R.string.setting_fixed_stick, R.string.setting_fixed_stick_desc, new Choice() {
+            public String label() { return getString(prefs.fixedStick() ? R.string.on : R.string.off); }
+            public void change(int s) { prefs.setFixedStick(!prefs.fixedStick()); }
         });
         // The layout editor: where the touch buttons sit, their sizes and how visible they are.
         LinearLayout layoutRow = row();
@@ -880,7 +884,7 @@ public class LauncherActivity extends Activity {
         // Rebuild so a swapped action shows its new button too; keep the focus on the row.
         showPage(Page.CONTROLS);
         ViewGroup list = (ViewGroup) ((ScrollView) pageHolder.getChildAt(0)).getChildAt(0);
-        View row = list.getChildAt(5 + action);  // title, description, touch controls, touch aim acceleration, layout editor, then the actions
+        View row = list.getChildAt(6 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, layout editor, then the actions
         if (row != null) row.requestFocus();
     }
 

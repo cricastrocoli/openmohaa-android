@@ -18,7 +18,7 @@ computer needed.
 
 - 🆕 **Touch controls your way**: move and resize every button, and set how visible they
   are, in a layout editor. A new default layout keeps the lower right free for turning the
-  view.
+  view, and the stick stays in one place (2.2.1; it can follow your thumb instead).
 - 🆕 **Brightness** with a live preview, on a scene from your own saved games. Dark levels
   now really get brighter: shadows too, not just the textures.
 - 🆕 **Memory card**: move the game to the SD card, and back.
@@ -245,7 +245,9 @@ show only while no controller is connected: plug one in or pair it, even mid-gam
 go away. Change it on the **Controls** page: Automatic, **Always** or **Never** (the screen
 ignores touches, so a stray touch does nothing).
 
-- **Move:** the left part of the screen; a stick appears where your thumb lands.
+- **Move:** 🆕 a stick fixed at the lower left (move or resize it in the layout editor). With
+  **Fixed stick** off (Controls page), it appears wherever your thumb lands on the left part of
+  the screen instead.
 - **Aim:** drag anywhere on the right part, including from the buttons. Slow drags are
   precise; fast swipes turn faster, for quick turns (🆕 **Touch aim acceleration** on the
   Controls page turns that off). With **gyro aiming**, turning the phone fine-tunes the aim.
@@ -259,9 +261,9 @@ ignores touches, so a stray touch does nothing).
 - **Menus:** tap what you want, as on any app (also with a controller connected, unless
   touch is set to Never). 🆕 Hold and drag to move sliders. Without a controller, the
   launcher's pages have a back button.
-- 🆕 **Layout editor** (Controls → Edit the touch controls): drag a button to move it, pinch
-  it or use − / + to resize it (60% to 200%), and set how visible the controls are (50% to
-  300%). Default puts everything back.
+- 🆕 **Layout editor** (Controls → Edit the touch controls): drag a button or the stick to
+  move it, pinch it or use − / + to resize it (60% to 200%), and set how visible the controls
+  are (50% to 300%). Default puts everything back.
 
 ![The touch controls' layout editor](docs/screenshots/en-layout.jpg)
 

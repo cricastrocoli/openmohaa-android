@@ -91,6 +91,10 @@ public final class Prefs {
     public float touchOpacity() { return p.getFloat("touchOpacity", 1f); }
     public void setTouchOpacity(float f) { p.edit().putFloat("touchOpacity", f).apply(); }
 
+    // The touch stick: fixed in its place (on, the default), or wherever the left thumb lands (off).
+    public boolean fixedStick() { return p.getBoolean("fixedStick", true); }
+    public void setFixedStick(boolean b) { p.edit().putBoolean("fixedStick", b).apply(); }
+
     // Touch aiming: fast swipes turn further (on), or every swipe turns by its length only.
     public boolean touchAccel() { return p.getBoolean("touchAccel", true); }
     public void setTouchAccel(boolean b) { p.edit().putBoolean("touchAccel", b).apply(); }

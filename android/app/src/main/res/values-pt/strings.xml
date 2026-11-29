@@ -200,11 +200,13 @@
     <string name="layout_open">Editar os controles de toque</string>
     <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem.</string>
     <string name="layout_title">Controles de toque</string>
-    <string name="layout_hint">Arraste um botão para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. O analógico aparece onde o polegar esquerdo encostar.</string>
+    <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. O analógico fica onde você o colocar com Analógico fixo ligado (página Controles).</string>
     <string name="layout_size">Tamanho</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">escolha um botão</string>
     <string name="layout_opacity">Visibilidade</string>
     <string name="layout_reset">Padrão</string>
     <string name="layout_save">Salvar</string>
+    <string name="setting_fixed_stick">Analógico fixo</string>
+    <string name="setting_fixed_stick_desc">Ligado: o analógico de toque fica sempre no mesmo lugar (mude-o no editor de layout). Desligado: ele aparece onde o polegar esquerdo encostar.</string>
 </resources>
