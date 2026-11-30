@@ -19,6 +19,8 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
   eles aparecem, num editor de layout. Um novo layout padrão deixa o canto inferior direito
   livre para girar a visão, e o analógico fica sempre no mesmo lugar (2.2.1; dá para ele
   seguir o polegar, se preferir).
+- 🆕 **Mais botões de toque** (2.2.2): ARMA 1 a 5 para escolher a arma direto (opcional),
+  placar e console. Os botões também podem ser só botões, para jogar com mais dedos.
 - 🆕 **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
   clareiam de verdade: as sombras também, não só as texturas.
 - 🆕 **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
@@ -100,8 +102,9 @@ Tudo abaixo foi feito para esta versão Android:
 - Português (Brasil) e inglês, conforme o idioma do aparelho.
 - Créditos na abertura do jogo.
 - Atualização pelo próprio app (a partir da 1.2.1): quando sai uma versão nova, a tela
-  inicial avisa; um toque baixa a atualização e o Android pede para confirmar (na primeira vez,
-  também para autorizar o app a instalar atualizações). Jogo, saves e configurações continuam.
+  inicial avisa; um toque mostra 🆕 as novidades dela, e **Atualizar** baixa a atualização e
+  o Android pede para confirmar (na primeira vez, também para autorizar o app a instalar
+  atualizações). Jogo, saves e configurações continuam.
   Ele consulta a página de versões deste projeto no GitHub no máximo uma vez por dia; nada
   sobre você ou o aparelho é enviado.
 
@@ -236,6 +239,8 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 ### Correções no jogo
 
 - 🆕 O brilho também clareia a iluminação das fases (antes as sombras continuavam pretas).
+- 🆕 Apertar próxima ou anterior arma de novo durante uma troca de arma vai uma arma adiante,
+  em vez de escolher a mesma outra vez (na campanha e em servidores com este port).
 - 🆕 Os controles deslizantes dos menus do jogo podem ser arrastados por toque.
 - A arma na mão é desenhada a partir de mais perto do olho que o resto do cenário, então
   mods que a deixam colada na câmera (iron sight) não a mostram mais cortada.
@@ -259,16 +264,24 @@ ignora toques, então um toque sem querer não faz nada).
 - **Andar:** 🆕 um analógico fixo no canto inferior esquerdo (mude o lugar e o tamanho no
   editor de layout). Com o **Analógico fixo** desligado (página Controles), ele aparece onde o
   polegar encostar, na parte esquerda da tela.
-- **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões.
+- **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões (🆕 com
+  **Botões também miram** desligado, na página Controles, os botões são só botões: para a
+  pegada em garra).
   Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa (🆕 a
   opção **Aceleração da mira por toque**, na página Controles, desliga isso). Com a **mira por
   giroscópio**, girar o celular faz o ajuste fino.
 - **Botões:** atirar e mira (segurar), recarregar, pular, agachar, usar, arma (que também
-  escolhe a granada), item e menu. Atirar, mira e pular agem assim que tocados; os outros agem
-  num toque, e um arrasto que começa neles gira a visão. 🆕 No padrão, eles ficam na lateral
-  direita, deixando o canto inferior direito livre para girar a visão.
+  escolhe a granada), item, menu e 🆕 placar (segurar, como o Tab no PC). Atirar, mira e pular
+  agem assim que tocados; os outros agem num toque, e um arrasto que começa neles gira a
+  visão. 🆕 No padrão, eles ficam na lateral direita, deixando o canto inferior direito livre
+  para girar a visão. 🆕 Toques rápidos seguidos contam todos, então o botão de arma passa
+  por várias armas.
+- 🆕 **Botões das armas** (opcionais, página Controles): ARMA 1 a ARMA 5, no alto, escolhem
+  direto a pistola, o fuzil, a submetralhadora, a metralhadora ou a granada, como as teclas 1
+  a 5 do PC.
 - **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
-  frontal, se ela estiver na tela).
+  frontal, se ela estiver na tela). 🆕 O botão **>_** acima dele abre o console do jogo, com o
+  teclado para digitar.
 - **Menus:** toque no que quiser, como em qualquer app (também com controle conectado, a menos
   que o toque esteja em Nunca). 🆕 Segure e arraste para mover controles deslizantes. Sem
   controle, as páginas do launcher têm um botão de voltar.

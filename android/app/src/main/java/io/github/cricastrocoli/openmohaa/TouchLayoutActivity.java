@@ -74,12 +74,12 @@ public class TouchLayoutActivity extends Activity {
         root.addView(controls, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // The panel: top left, clear of the buttons (right), the stick (bottom left) and the
-        // menu button (top centre).
+        // The panel: top left, clear of the buttons (right), the stick (bottom left), the row
+        // at the top and the keyboard and console buttons (left edge).
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         int p = dp(12);
-        panel.setPadding(p, p, p, p);
+        panel.setPadding(p, dp(8), p, dp(8));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(dp(14));
         bg.setColor(PANEL);
@@ -122,8 +122,9 @@ public class TouchLayoutActivity extends Activity {
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        lp.leftMargin = dp(16);
-        lp.topMargin = dp(16);
+        // Right of the keyboard and console buttons, under the row at the top.
+        lp.leftMargin = dp(66);
+        lp.topMargin = dp(74);
         root.addView(panel, lp);
 
         setContentView(root);

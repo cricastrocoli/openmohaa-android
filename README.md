@@ -19,6 +19,8 @@ computer needed.
 - 🆕 **Touch controls your way**: move and resize every button, and set how visible they
   are, in a layout editor. A new default layout keeps the lower right free for turning the
   view, and the stick stays in one place (2.2.1; it can follow your thumb instead).
+- 🆕 **More touch buttons** (2.2.2): WEAPON 1 to 5 to pick a weapon directly (optional),
+  scores and the console. Buttons can also be just buttons, for playing with more fingers.
 - 🆕 **Brightness** with a live preview, on a scene from your own saved games. Dark levels
   now really get brighter: shadows too, not just the textures.
 - 🆕 **Memory card**: move the game to the SD card, and back.
@@ -101,8 +103,8 @@ Everything below was made for this Android version:
 - English and Brazilian Portuguese, following the device's language.
 - Credits when the game starts.
 - Updates from inside the app (from 1.2.1 on): when a new version is out, the home page says
-  so; one tap downloads it and Android asks you to confirm the update (the first time, also to
-  let the app install updates). Your game files, saves and settings stay. It checks this
+  so; a tap shows 🆕 what's new in it, and **Update** downloads it and Android asks you to
+  confirm the update (the first time, also to let the app install updates). Your game files, saves and settings stay. It checks this
   project's GitHub release page at most once a day; nothing about you or your device is sent.
 
 ### Game files
@@ -226,6 +228,8 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
 ### Fixes in the game
 
 - 🆕 Brightness also brightens the levels' lighting (shadows stayed black before).
+- 🆕 Pressing next or previous weapon again during a weapon switch goes one weapon further,
+  instead of picking the same one again (in the campaign and on servers running this port).
 - 🆕 Sliders in the game's menus can be dragged by touch.
 - The weapon in your hands is drawn from closer to the eye than the rest of the world, so
   mods that hold it close (iron sights) no longer have it cut off.
@@ -248,16 +252,21 @@ ignores touches, so a stray touch does nothing).
 - **Move:** 🆕 a stick fixed at the lower left (move or resize it in the layout editor). With
   **Fixed stick** off (Controls page), it appears wherever your thumb lands on the left part of
   the screen instead.
-- **Aim:** drag anywhere on the right part, including from the buttons. Slow drags are
+- **Aim:** drag anywhere on the right part, including from the buttons (🆕 with **Buttons
+  also aim** off, on the Controls page, the buttons are only buttons: for claw grips). Slow drags are
   precise; fast swipes turn faster, for quick turns (🆕 **Touch aim acceleration** on the
   Controls page turns that off). With **gyro aiming**, turning the phone fine-tunes the aim.
 - **Buttons:** fire and aim (held), reload, jump, crouch, use, weapon (which also picks
-  the grenade), item and menu. 🆕 By default they're up the right side, leaving the lower
-  right free for turning the view.
+  the grenade), item, menu and 🆕 scores (held, like Tab on a PC). 🆕 By default they're up
+  the right side, leaving the lower right free for turning the view. 🆕 Quick taps in a row
+  all count, so the weapon button can skip through several weapons.
+- 🆕 **Weapon buttons** (optional, Controls page): WEAPON 1 to WEAPON 5 at the top pick the
+  pistol, rifle, submachine gun, machine gun or grenade directly, like the 1 to 5 keys on a PC.
   Fire, aim and jump act as soon as they are touched; the others act on a tap, and a drag
   that starts on them turns the view instead.
 - **Keyboard:** the button at the left edge opens Android's keyboard (it moves clear of a
-  front camera in the screen).
+  front camera in the screen). 🆕 The **>_** button above it opens the game's console, with the
+  keyboard to type in it.
 - **Menus:** tap what you want, as on any app (also with a controller connected, unless
   touch is set to Never). 🆕 Hold and drag to move sliders. Without a controller, the
   launcher's pages have a back button.

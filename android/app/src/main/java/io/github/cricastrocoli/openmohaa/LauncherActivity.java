@@ -784,7 +784,7 @@ public class LauncherActivity extends Activity {
         TextView desc = text(getString(R.string.controls_desc), 14, INK_DIM, false);
         desc.setPadding(dp(4), 0, 0, dp(10));
         list.addView(desc);
-        // Touch controls, touch aim acceleration, fixed stick and the layout editor first; the buttons' rows follow
+        // Touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons and the layout editor first; the buttons' rows follow
         // (finishCapture counts on that order).
         option(list, R.string.setting_touch, R.string.setting_touch_desc, new Choice() {
             final int[] names = {R.string.touch_auto, R.string.touch_always, R.string.touch_never};
@@ -798,6 +798,14 @@ public class LauncherActivity extends Activity {
         option(list, R.string.setting_fixed_stick, R.string.setting_fixed_stick_desc, new Choice() {
             public String label() { return getString(prefs.fixedStick() ? R.string.on : R.string.off); }
             public void change(int s) { prefs.setFixedStick(!prefs.fixedStick()); }
+        });
+        option(list, R.string.setting_buttons_aim, R.string.setting_buttons_aim_desc, new Choice() {
+            public String label() { return getString(prefs.buttonsAim() ? R.string.on : R.string.off); }
+            public void change(int s) { prefs.setButtonsAim(!prefs.buttonsAim()); }
+        });
+        option(list, R.string.setting_weapon_buttons, R.string.setting_weapon_buttons_desc, new Choice() {
+            public String label() { return getString(prefs.weaponButtons() ? R.string.on : R.string.off); }
+            public void change(int s) { prefs.setWeaponButtons(!prefs.weaponButtons()); }
         });
         // The layout editor: where the touch buttons sit, their sizes and how visible they are.
         LinearLayout layoutRow = row();
@@ -884,7 +892,7 @@ public class LauncherActivity extends Activity {
         // Rebuild so a swapped action shows its new button too; keep the focus on the row.
         showPage(Page.CONTROLS);
         ViewGroup list = (ViewGroup) ((ScrollView) pageHolder.getChildAt(0)).getChildAt(0);
-        View row = list.getChildAt(6 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, layout editor, then the actions
+        View row = list.getChildAt(8 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, layout editor, then the actions
         if (row != null) row.requestFocus();
     }
 
@@ -1667,7 +1675,7 @@ public class LauncherActivity extends Activity {
         View u = link(R.drawable.ic_github, true, getString(R.string.update_available, update[0]), update[1]);
         u.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView label = (TextView) ((ViewGroup) u).getChildAt(1);
-        u.setOnClickListener(v -> startUpdate(update, label));
+        u.setOnClickListener(v -> whatsNew(update, label));
         updateSlot.addView(u);
     }
 
@@ -1706,6 +1714,19 @@ public class LauncherActivity extends Activity {
             }
         }
     };
+
+    // Before updating: what's new in that version (its release notes), with Update and Not now.
+    private void whatsNew(String[] update, TextView label) {
+        if (updating) return;
+        String notes = UpdateCheck.notes(this);
+        if (notes == null) { startUpdate(update, label); return; }
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(getString(R.string.update_whats_new, update[0]))
+                .setMessage(android.text.Html.fromHtml(notes, android.text.Html.FROM_HTML_MODE_LEGACY))
+                .setPositiveButton(R.string.update_now, (d, w) -> startUpdate(update, label))
+                .setNegativeButton(R.string.update_later, null)
+                .show();
+    }
 
     private void startUpdate(String[] update, TextView label) {
         if (updating) return;

@@ -24,7 +24,7 @@ repo() {  # url branch commit dir
 # OpenMoHAA: openmoh/openmohaa, with emileb's Android port (mobile_master) and this project's
 # changes on top (see that branch's history). Pinned to the commit the current release is built
 # from, so a build from this tree matches the published APK.
-repo https://github.com/cricastrocoli/openmohaa.git rp6-android 14699e234dcf6f46d893e3c5b0e4c24315e7c381 openmohaa
+repo https://github.com/cricastrocoli/openmohaa.git rp6-android 31331014fea2ff59d47f15e51983fa3079f019c1 openmohaa
 
 tarball https://github.com/libsdl-org/SDL/releases/download/release-2.32.8/SDL2-2.32.8.tar.gz \
     SDL2-2.32.8.tar.gz 0ca83e9c9b31e18288c7ec811108e58bac1f1bb5ec6577ad386830eac51c787e SDL2-2.32.8

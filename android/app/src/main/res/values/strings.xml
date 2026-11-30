@@ -158,9 +158,14 @@
     <string name="touch_weapon">WEAPON</string>
     <string name="touch_item">ITEM</string>
     <string name="touch_menu">MENU</string>
+    <string name="touch_scores">SCORES</string>
+    <string name="touch_weapon_slot">WEAPON %d</string>
     <string name="update_available">Version %1$s is out: update</string>
     <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
     <string name="update_ready">Version %1$s downloaded: confirm the update</string>
+    <string name="update_whats_new">What\'s new in version %1$s</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Not now</string>
     <string name="update_failed">The update could not be installed here. Opening its page to download it…</string>
     <string name="files_move">Move the game files</string>
     <string name="files_location">Now in: %1$s</string>
@@ -219,5 +224,9 @@
     <string name="layout_reset">Default</string>
     <string name="layout_save">Save</string>
     <string name="setting_fixed_stick">Fixed stick</string>
+    <string name="setting_buttons_aim">Buttons also aim</string>
+    <string name="setting_buttons_aim_desc">On: a finger that drags from a button turns the view, so one thumb can fire and aim. Off: the buttons are only buttons, for playing with more fingers (claw grip).</string>
+    <string name="setting_weapon_buttons">Weapon buttons</string>
+    <string name="setting_weapon_buttons_desc">Adds WEAPON 1 to WEAPON 5 buttons at the top of the screen, to pick a weapon directly (pistol, rifle, submachine gun, machine gun, grenade), like the 1 to 5 keys on a PC.</string>
     <string name="setting_fixed_stick_desc">On: the touch stick stays in one place (move it in the layout editor). Off: it appears wherever your left thumb lands.</string>
 </resources>

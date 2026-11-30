@@ -45,6 +45,8 @@
 // where the finger is and clicks.
 
 #include "client.h"
+#include "cl_ui.h"
+void UI_CheckRestart(void);  // cl_ui.cpp (not in its header)
 
 #include <string.h>
 #include <stdio.h>
@@ -326,6 +328,16 @@ static int tapCount;                  // menu touches waiting: tapX/tapY (0-1 of
 static float tapX[16], tapY[16];
 static bool tapDown[16];
 static volatile int touchInMenu = 1;  // for the view: menus show no touch controls
+// Taps on the buttons that act once (next weapon, reload, crouch...), counted so that quick
+// taps in a row all count: each is applied on its own, a few frames apart, as the game sends a
+// weapon command for three frames and only sees a new one after a frame without it.
+static int touchTaps[A_COUNT];
+static int tapWait[A_COUNT];          // frames before the next tap of the action may go
+#define TAP_GAP_FRAMES 4
+// Commands from the touch buttons that run a command (the weapon slots), in order.
+static char touchCommands[8][64];
+static int touchCommandCount;
+static SDL_atomic_t consoleToggle;    // the console button
 static float dragX, dragY;            // where the finger on a menu moved to (0-1 of the screen)
 static bool dragPending;
 
@@ -358,7 +370,26 @@ static void applyTouch(bool menu) {
         dy = dragY;
         dragPending = false;
     }
+    int taps[A_COUNT];
+    memcpy(taps, touchTaps, sizeof(taps));
+    char commands[8][64];
+    int commandCount = touchCommandCount;
+    memcpy(commands, touchCommands, sizeof(commands));
+    touchCommandCount = 0;
     SDL_AtomicUnlock(&touchLock);
+
+    if (!menu) {
+        for (int i = 0; i < commandCount; i++) Cbuf_AddText(va("%s\n", commands[i]));
+    }
+    for (int act = 0; act < A_COUNT; act++) {
+        if (tapWait[act] > 0) { tapWait[act]--; continue; }
+        if (taps[act] <= 0) continue;
+        if (!menu) actionChanged(act, true);  // these act on press; the release does nothing
+        tapWait[act] = TAP_GAP_FRAMES;
+        SDL_AtomicLock(&touchLock);
+        if (touchTaps[act] > 0) touchTaps[act]--;
+        SDL_AtomicUnlock(&touchLock);
+    }
 
     if ((tap || drag) && menu) {
         // The finger goes down: the pointer moves under it and the button goes down; while it
@@ -434,6 +465,22 @@ extern "C" void IN_Android_Commands(void) {
         // (SDL counts text input as active from the start, so ask whether the keyboard shows.)
         SDL_Window* w = SDL_GL_GetCurrentWindow();
         if (w && SDL_IsScreenKeyboardShown(w)) SDL_StopTextInput(); else SDL_StartTextInput();
+    }
+    if (SDL_AtomicSet(&consoleToggle, 0) && clc.state >= CA_DISCONNECTED) {
+        // The console button: opens the console with the keyboard to type in it, or closes
+        // both (turning the game's console option on if needed).
+        SDL_Window* w = SDL_GL_GetCurrentWindow();
+        // The game makes its console only with ui_console on: the button turns it on.
+        if (!Cvar_VariableIntegerValue("ui_console")) {
+            Cvar_Set("ui_console", "1");
+            UI_CheckRestart();
+        }
+        bool open = (Key_GetCatcher() & KEYCATCH_CONSOLE) || UI_ConsoleIsVisible();
+        UI_ToggleConsole();
+        bool nowOpen = (Key_GetCatcher() & KEYCATCH_CONSOLE) || UI_ConsoleIsVisible();
+        // The keyboard follows, the next frame, the way the keyboard button opens it.
+        bool shown = w && SDL_IsScreenKeyboardShown(w);
+        if (nowOpen != open && nowOpen != shown) SDL_AtomicSet(&keyboardToggle, 1);
     }
     registerCvars();
     static bool watching;
@@ -784,7 +831,35 @@ Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeReleaseAll(JNIEnv*, j
     touchMoveX = touchMoveY = touchAimX = touchAimY = 0;
     memset(touchAction, 0, sizeof(touchAction));
     memset(touchPressed, 0, sizeof(touchPressed));
+    memset(touchTaps, 0, sizeof(touchTaps));
+    touchCommandCount = 0;
     SDL_AtomicUnlock(&touchLock);
+}
+
+// A tap on a button that acts once: counted, so quick taps in a row all reach the game.
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeTap(JNIEnv*, jclass, jint action) {
+    if (action < 0 || action >= A_COUNT) return;
+    SDL_AtomicLock(&touchLock);
+    if (touchTaps[action] < 8) touchTaps[action]++;
+    SDL_AtomicUnlock(&touchLock);
+}
+
+// A button that runs a command (the weapon slots: "useweaponclass rifle"...).
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeCommand(JNIEnv* env, jclass, jstring cmd) {
+    const char* c = env->GetStringUTFChars(cmd, NULL);
+    if (!c) return;
+    SDL_AtomicLock(&touchLock);
+    if (touchCommandCount < 8) Q_strncpyz(touchCommands[touchCommandCount++], c, sizeof(touchCommands[0]));
+    SDL_AtomicUnlock(&touchLock);
+    env->ReleaseStringUTFChars(cmd, c);
+}
+
+// The console button: opens or closes the console, on the game's thread.
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeToggleConsole(JNIEnv*, jclass) {
+    SDL_AtomicSet(&consoleToggle, 1);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL

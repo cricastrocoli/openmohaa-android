@@ -94,6 +94,12 @@ public final class Prefs {
     // The touch stick: fixed in its place (on, the default), or wherever the left thumb lands (off).
     public boolean fixedStick() { return p.getBoolean("fixedStick", true); }
     public void setFixedStick(boolean b) { p.edit().putBoolean("fixedStick", b).apply(); }
+    // Off: a finger that drags from a button doesn't turn the view (claw grips).
+    public boolean buttonsAim() { return p.getBoolean("buttonsAim", true); }
+    public void setButtonsAim(boolean b) { p.edit().putBoolean("buttonsAim", b).apply(); }
+    // The optional WEAPON 1-5 touch buttons, at the top.
+    public boolean weaponButtons() { return p.getBoolean("weaponButtons", false); }
+    public void setWeaponButtons(boolean b) { p.edit().putBoolean("weaponButtons", b).apply(); }
 
     // Touch aiming: fast swipes turn further (on), or every swipe turns by its length only.
     public boolean touchAccel() { return p.getBoolean("touchAccel", true); }

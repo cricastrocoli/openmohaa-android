@@ -35,6 +35,37 @@ final class UpdateCheck {
         return new String[]{tag.startsWith("v") ? tag.substring(1) : tag, url, p.getString("apk", null)};
     }
 
+    // What's new in the newer version, from its release notes, in the app's language: the notes
+    // are in English, then in Portuguese after a "Português:" line. As HTML for a dialog
+    // (bold and bullets kept), or null without notes.
+    static String notes(Context c) {
+        String body = prefs(c).getString("notes", "");
+        if (body == null || body.trim().isEmpty()) return null;
+        body = body.replace("\r", "");
+        int pt = body.indexOf("**Português:**");
+        boolean portuguese = c.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("pt");
+        if (pt >= 0) body = portuguese ? body.substring(pt + "**Português:**".length()) : body.substring(0, pt);
+        // The bullets only, when there are any (the notes end with how to install, which the
+        // dialog doesn't need).
+        boolean bullets = false;
+        for (String line : body.split("\n")) {
+            String t = line.trim();
+            if (t.startsWith("- ") || t.startsWith("* ")) bullets = true;
+        }
+        StringBuilder html = new StringBuilder();
+        for (String line : body.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty() || t.startsWith("#")) continue;  // headings ("What's new": the title says it)
+            boolean bullet = t.startsWith("- ") || t.startsWith("* ");
+            if (bullets && !bullet && !line.startsWith(" ")) continue;
+            if (bullet) t = t.substring(2);
+            t = android.text.TextUtils.htmlEncode(t).replaceAll("\\*\\*(.+?)\\*\\*", "<b>$1</b>");
+            if (html.length() > 0) html.append("<br><br>");
+            html.append(bullet ? "• " : "").append(t);
+        }
+        return html.length() > 0 ? html.toString() : null;
+    }
+
     // ---- Installing ------------------------------------------------------------------------
 
     interface Progress { void update(int percent); }
@@ -89,8 +120,8 @@ final class UpdateCheck {
     static void checkIfDue(Context c, Listener listener) {
         SharedPreferences p = prefs(c);
         long now = System.currentTimeMillis();
-        // (A check saved before the APK's address was kept counts as not done.)
-        if (now - p.getLong("checked", 0) < INTERVAL_MS && p.contains("apk")) return;
+        // (A check saved before the APK's address or the notes were kept counts as not done.)
+        if (now - p.getLong("checked", 0) < INTERVAL_MS && p.contains("apk") && p.contains("notes")) return;
         Context app = c.getApplicationContext();
         new Thread(() -> {
             HttpURLConnection http = null;
@@ -117,6 +148,7 @@ final class UpdateCheck {
                         .putString("tag", release.getString("tag_name"))
                         .putString("url", release.getString("html_url"))
                         .putString("apk", apk)
+                        .putString("notes", release.optString("body", ""))
                         .putLong("checked", now)
                         .apply();
                 if (listener != null) listener.onChecked();
