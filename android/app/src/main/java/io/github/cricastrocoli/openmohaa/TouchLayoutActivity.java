@@ -38,7 +38,7 @@ public class TouchLayoutActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TouchControls controls;
-    private TextView sizeLabel, opacityLabel, hint;
+    private TextView sizeLabel, opacityLabel, hint, hideButton;
     private float density;
 
     @Override
@@ -85,7 +85,8 @@ public class TouchLayoutActivity extends Activity {
         bg.setColor(PANEL);
         panel.setBackground(bg);
 
-        TextView title = text(getString(R.string.layout_title), 17, INK, true);
+        // The title is the panel's handle: drag it to see what's under the panel.
+        TextView title = text("✥  " + getString(R.string.layout_title), 17, INK, true);
         panel.addView(title);
         hint = text(getString(R.string.layout_hint), 12, INK_DIM, false);
         hint.setPadding(0, dp(2), 0, dp(8));
@@ -106,6 +107,12 @@ public class TouchLayoutActivity extends Activity {
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setPadding(0, dp(8), 0, 0);
+        // Hide or show the picked button (any but the stick).
+        hideButton = button(getString(R.string.layout_hide), false, v -> {
+            controls.toggleSelectedHidden();
+            update();
+        });
+        actions.addView(hideButton);
         actions.addView(button(getString(R.string.layout_reset), false, v -> {
             controls.resetLayout();
             controls.setOpacity(1f);
@@ -126,6 +133,30 @@ public class TouchLayoutActivity extends Activity {
         lp.leftMargin = dp(66);
         lp.topMargin = dp(74);
         root.addView(panel, lp);
+        title.setOnTouchListener(new View.OnTouchListener() {
+            float startX, startY;
+            int left, top;
+
+            @Override
+            public boolean onTouch(View v, android.view.MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        startX = e.getRawX();
+                        startY = e.getRawY();
+                        left = lp.leftMargin;
+                        top = lp.topMargin;
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        lp.leftMargin = Math.max(0, Math.min(root.getWidth() - panel.getWidth(),
+                                left + Math.round(e.getRawX() - startX)));
+                        lp.topMargin = Math.max(0, Math.min(root.getHeight() - panel.getHeight(),
+                                top + Math.round(e.getRawY() - startY)));
+                        panel.setLayoutParams(lp);
+                        return true;
+                }
+                return true;
+            }
+        });
 
         setContentView(root);
         hideSystemBars();
@@ -151,6 +182,9 @@ public class TouchLayoutActivity extends Activity {
         sizeLabel.setText(controls.hasSelection() ? getString(R.string.layout_size_value, Math.round(controls.selectedScale() * 100))
                 : getString(R.string.layout_pick));
         opacityLabel.setText(Math.round(controls.opacity() * 100) + "%");
+        hideButton.setText(controls.selectedHidden() ? R.string.layout_show : R.string.layout_hide);
+        hideButton.setEnabled(controls.selectedHideable());
+        hideButton.setAlpha(controls.selectedHideable() ? 1f : 0.4f);
     }
 
     private LinearLayout stepper(int label, TextView value, View.OnClickListener minus, View.OnClickListener plus) {

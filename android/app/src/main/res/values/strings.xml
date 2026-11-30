@@ -137,7 +137,9 @@
     <string name="setting_garand_desc">In the original game, the M1 Garand only reloads when its clip is empty. On, it reloads like the other weapons (campaign).</string>
     <string name="refresh_capped">Screen capped at 60 Hz in the device settings</string>
     <string name="files_import_saves">Import saved games (%1$s)</string>
-    <string name="saves_imported">%1$d saved games imported.</string>
+    <string name="saves_imported">%1$d saved games imported (%2$s).</string>
+    <string name="saves_imported_some">%1$d saved games imported (%2$s). %3$d were already on this device.</string>
+    <string name="saves_already">These saved games are already on this device.</string>
     <string name="saves_none">No saved games found. Pick the .sav files (with their .ssv and .tga), or a .zip holding them.</string>
     <string name="saves_error">The saved games could not be imported: %1$s</string>
     <string name="files_export_saves">Export saved games (all campaigns)</string>
@@ -159,6 +161,8 @@
     <string name="touch_item">ITEM</string>
     <string name="touch_menu">MENU</string>
     <string name="touch_scores">SCORES</string>
+    <string name="touch_lean_left">LEAN ◀</string>
+    <string name="touch_lean_right">LEAN ▶</string>
     <string name="touch_weapon_slot">WEAPON %d</string>
     <string name="update_available">Version %1$s is out: update</string>
     <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
@@ -214,9 +218,11 @@
     <string name="card_missing_card">Put the card back</string>
     <string name="card_missing_card_sub">The screen updates by itself when the card is back. If it doesn\'t, tap here.</string>
     <string name="layout_open">Edit the touch controls</string>
-    <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are.</string>
+    <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are, hide the ones you don\'t use or show more (lean left and right).</string>
     <string name="layout_title">Touch controls</string>
-    <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. The stick stays where you put it with Fixed stick on (Controls page).</string>
+    <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. Faded buttons are hidden (lean left and right, to start with): pick one and tap Show. Drag this panel by its title.</string>
+    <string name="layout_hide">Hide</string>
+    <string name="layout_show">Show</string>
     <string name="layout_size">Size</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">pick a button</string>
@@ -226,6 +232,12 @@
     <string name="setting_fixed_stick">Fixed stick</string>
     <string name="setting_buttons_aim">Buttons also aim</string>
     <string name="setting_buttons_aim_desc">On: a finger that drags from a button turns the view, so one thumb can fire and aim. Off: the buttons are only buttons, for playing with more fingers (claw grip).</string>
+    <string name="setting_lean">Lean</string>
+    <string name="setting_lean_desc">Hold: you lean while you hold the button, as on a PC. Tap: one press leans, the next stands straight (moving does too). For the touch buttons and the controller (D-pad ← / → by default). In Spearhead and Breakthrough you lean only while standing still.</string>
+    <string name="setting_campaign_lean">Lean in the Allied Assault campaign</string>
+    <string name="setting_campaign_lean_desc">Allied Assault has no leaning in its campaign, as on a PC; only its multiplayer has it. On, you lean in the campaign too, as in multiplayer. Spearhead and Breakthrough always lean.</string>
+    <string name="lean_hold">Hold</string>
+    <string name="lean_tap">Tap</string>
     <string name="setting_weapon_buttons">Weapon buttons</string>
     <string name="setting_weapon_buttons_desc">Adds WEAPON 1 to WEAPON 5 buttons at the top of the screen, to pick a weapon directly (pistol, rifle, submachine gun, machine gun, grenade), like the 1 to 5 keys on a PC.</string>
     <string name="setting_fixed_stick_desc">On: the touch stick stays in one place (move it in the layout editor). Off: it appears wherever your left thumb lands.</string>

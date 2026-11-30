@@ -518,35 +518,142 @@ public final class GameData {
         return l.endsWith(".sav") || l.endsWith(".ssv") || l.endsWith(".tga");
     }
 
-    // The number of saved games (.sav files) imported, or -1 if there were none.
-    public static int importSaves(Context c, List<Uri> uris, int game) throws IOException {
+    // Imports saved games: {imported, already here, then imported per game}, or null if there
+    // were none. A saved game
+    // is three files (name.sav, .ssv, .tga); the game numbers them per map (m1l2a0000,
+    // m1l2a0001...), so another device's often have the same names as this one's. One that is
+    // already here (the same .sav) is left alone; a different one with a name taken here gets
+    // the next free number, so nothing of this device's is written over.
+    public static int[] importSaves(Context c, List<Uri> uris, int game) throws IOException {
         ContentResolver cr = c.getContentResolver();
-        int count = 0;
         byte[] buf = new byte[1 << 16];
-        for (Uri u : uris) {
-            String name = displayName(cr, u);
-            if (isSaveFile(name)) {
-                try (InputStream in = cr.openInputStream(u)) {
-                    copy(in, new File(saveDir(c, game), name), buf);
-                }
-                if (name.toLowerCase().endsWith(".sav")) count++;
-            } else if (name.toLowerCase().endsWith(".zip")) {
-                try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(cr.openInputStream(u))) {
-                    for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
-                        String en = e.getName().replace('\\', '/');
-                        String file = en.substring(en.lastIndexOf('/') + 1);
-                        if (e.isDirectory() || !isSaveFile(file)) continue;
-                        int g = game;
-                        for (String seg : en.split("/")) {
-                            for (int i = 0; i < FOLDERS.length; i++) if (seg.equalsIgnoreCase(FOLDERS[i])) g = i;
+        // First everything into a scratch folder per game, then into place by saved game.
+        File tmp = new File(c.getCacheDir(), "saves-import");
+        deleteTree(tmp);
+        try {
+            for (Uri u : uris) {
+                String name = displayName(cr, u);
+                if (isSaveFile(name)) {
+                    try (InputStream in = cr.openInputStream(u)) {
+                        copy(in, scratch(tmp, game, name), buf);
+                    }
+                } else if (name.toLowerCase().endsWith(".zip")) {
+                    try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(cr.openInputStream(u))) {
+                        for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
+                            String en = e.getName().replace('\\', '/');
+                            String file = en.substring(en.lastIndexOf('/') + 1);
+                            if (e.isDirectory() || !isSaveFile(file)) continue;
+                            int g = game;
+                            for (String seg : en.split("/")) {
+                                for (int i = 0; i < FOLDERS.length; i++) if (seg.equalsIgnoreCase(FOLDERS[i])) g = i;
+                            }
+                            copy(zin, scratch(tmp, g, file), buf);
                         }
-                        copy(zin, new File(saveDir(c, g), file), buf);
-                        if (file.toLowerCase().endsWith(".sav")) count++;
                     }
                 }
             }
+            int imported = 0, had = 0;
+            int[] perGame = new int[FOLDERS.length];
+            for (int g = 0; g < FOLDERS.length; g++) {
+                File[] files = new File(tmp, FOLDERS[g]).listFiles();
+                if (files == null) continue;
+                java.util.Arrays.sort(files);
+                File dir = null;
+                for (File sav : files) {
+                    String n = sav.getName();
+                    if (!n.toLowerCase().endsWith(".sav")) continue;
+                    String base = n.substring(0, n.length() - 4);
+                    if (dir == null) dir = saveDir(c, g);
+                    File here = new File(dir, base + ".sav");
+                    // Already here, under its name or another (imported before and renamed).
+                    if (alreadyHere(dir, here, sav, buf)) { had++; continue; }
+                    String to = base;
+                    if (here.exists() || new File(dir, base + ".ssv").exists()) to = freeName(dir, base);
+                    for (String ext : new String[]{"sav", "ssv", "tga"}) {
+                        File from = new File(sav.getParentFile(), base + "." + ext);
+                        if (!from.exists()) continue;
+                        if (ext.equals("ssv") && !to.equals(base)) renameInSummary(from, to);
+                        try (InputStream in = new java.io.FileInputStream(from)) {
+                            copy(in, new File(dir, to + "." + ext), buf);
+                        }
+                    }
+                    imported++;
+                    perGame[g]++;
+                }
+            }
+            if (imported + had == 0) return null;
+            int[] r = new int[2 + FOLDERS.length];
+            r[0] = imported;
+            r[1] = had;
+            System.arraycopy(perGame, 0, r, 2, FOLDERS.length);
+            return r;
+        } finally {
+            deleteTree(tmp);
         }
-        return count == 0 ? -1 : count;
+    }
+
+    private static int readFull(InputStream in, byte[] buf) throws IOException {
+        int n = 0;
+        for (int r; n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0; ) n += r;
+        return n;
+    }
+
+    private static void deleteTree(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        f.delete();
+    }
+
+    private static File scratch(File tmp, int game, String name) throws IOException {
+        File dir = new File(tmp, FOLDERS[game]);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Can't create " + dir);
+        return new File(dir, name);
+    }
+
+    // The next free name for a saved game: its map's name and the next number not taken here.
+    private static String freeName(File dir, String base) {
+        String map = base.matches(".*\\d{4}") ? base.substring(0, base.length() - 4) : base;
+        for (int n = 0; n < 10000; n++) {
+            String name = map + String.format(java.util.Locale.ROOT, "%04d", n);
+            if (!new File(dir, name + ".sav").exists() && !new File(dir, name + ".ssv").exists()) return name;
+        }
+        return base + "_" + System.currentTimeMillis();
+    }
+
+    // A saved game's summary (.ssv) names the game it belongs to, which is what the game's
+    // Load menu loads: renamed, that name follows (savegamestruct_t: saveName, 64 bytes at 140).
+    private static void renameInSummary(File ssv, String name) throws IOException {
+        try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(ssv, "rw")) {
+            if (f.length() < 204) return;
+            byte[] field = new byte[64];
+            byte[] b = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            System.arraycopy(b, 0, field, 0, Math.min(b.length, 63));
+            f.seek(140);
+            f.write(field);
+        }
+    }
+
+    private static boolean alreadyHere(File dir, File here, File sav, byte[] buf) throws IOException {
+        if (here.exists() && sameFile(here, sav, buf)) return true;
+        File[] all = dir.listFiles();
+        if (all == null) return false;
+        for (File f : all) {
+            if (f.getName().toLowerCase().endsWith(".sav") && f.length() == sav.length() && sameFile(f, sav, buf)) return true;
+        }
+        return false;
+    }
+
+    private static boolean sameFile(File a, File b, byte[] buf) throws IOException {
+        if (a.length() != b.length()) return false;
+        byte[] other = new byte[buf.length];
+        try (InputStream x = new java.io.FileInputStream(a); InputStream y = new java.io.FileInputStream(b)) {
+            while (true) {
+                int n = readFull(x, buf), m = readFull(y, other);
+                if (n != m) return false;
+                if (n == 0) return true;
+                for (int i = 0; i < n; i++) if (buf[i] != other[i]) return false;
+            }
+        }
     }
 
     // Every game's saved games in one zip, as <game folder>/save/omconfig/<file> (the layout

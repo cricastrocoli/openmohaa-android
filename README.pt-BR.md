@@ -21,6 +21,7 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
   seguir o polegar, se preferir).
 - 🆕 **Mais botões de toque** (2.2.2): ARMA 1 a 5 para escolher a arma direto (opcional),
   placar e console. Os botões também podem ser só botões, para jogar com mais dedos.
+  2.2.3: oculte os botões que não usa, incline para os lados e mude qualquer botão de lugar.
 - 🆕 **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
   clareiam de verdade: as sombras também, não só as texturas.
 - 🆕 **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
@@ -122,7 +123,9 @@ Tudo abaixo foi feito para esta versão Android:
   parou.
 - **Importar saves** de um PC ou de outro aparelho: os arquivos `.sav` (com os `.ssv` e
   `.tga`), ou um `.zip` da pasta `save`. As pastas `main`, `mainta` ou `maintt` do zip mandam
-  cada save para o jogo certo.
+  cada save para o jogo certo. 🆕 Os saves deste aparelho nunca são substituídos: um que já
+  está aqui é pulado, e um cujo nome já existe aqui (cada aparelho numera os saves do mesmo
+  jeito) entra com o próximo número livre.
 - **Exportar saves**: os saves de todas as campanhas num `.zip`, salvo onde você escolher.
   Ele pode ser importado em outro aparelho ou descompactado na pasta do OpenMoHAA no PC.
 - **Mover os arquivos do jogo**: eles ficam na pasta do app (Android/data) por padrão. Podem
@@ -213,7 +216,12 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 | Botão Voltar do Android | Menu |
 
 Agachar e andar devagar funcionam como **liga/desliga** em vez de segurar, que é mais
-confortável num portátil.
+confortável num portátil. 🆕 **Inclinar** é segurando, como no PC; a opção **Inclinar**, na
+página Controles, faz funcionar como liga/desliga também (um toque inclina, o próximo, ou
+andar, volta), no controle e nos botões de toque. O Allied Assault não tem inclinação na
+campanha, como no PC (só no multiplayer); ligue **Inclinar na campanha do Allied Assault**, na
+página Controles, para inclinar lá também. No Spearhead e no Breakthrough, só inclina com você
+parado.
 
 Nos menus do jogo, o analógico move o ponteiro, **A** clica, **B** / **Start** voltam e o
 direcional funciona como as setas. Depois de carregar uma fase, o ponteiro já aparece sobre o
@@ -287,7 +295,11 @@ ignora toques, então um toque sem querer não faz nada).
   controle, as páginas do launcher têm um botão de voltar.
 - 🆕 **Editor de layout** (Controles → Editar os controles de toque): arraste um botão ou o
   analógico para mudá-lo de lugar, faça pinça nele ou use − / + para mudar o tamanho (60% a 200%), e ajuste o
-  quanto os controles aparecem (50% a 300%). Padrão volta tudo ao original.
+  quanto os controles aparecem (50% a 300%). 🆕 **Oculte** qualquer botão que você não usa
+  (no editor, botões apagados estão ocultos: escolha um e toque em **Mostrar**), inclusive os
+  de teclado e de console, que também podem mudar de lugar. Os botões de **inclinar para a
+  esquerda** e **para a direita** estão lá, à direita do analógico, ocultos até você mostrá-los (os dois aparecem juntos). Arraste o painel do
+  editor pelo título para alcançar o que está embaixo dele. Padrão volta tudo ao original.
 
 ![O editor de layout dos controles de toque](docs/screenshots/pt-layout.jpg)
 

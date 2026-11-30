@@ -784,7 +784,7 @@ public class LauncherActivity extends Activity {
         TextView desc = text(getString(R.string.controls_desc), 14, INK_DIM, false);
         desc.setPadding(dp(4), 0, 0, dp(10));
         list.addView(desc);
-        // Touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons and the layout editor first; the buttons' rows follow
+        // Touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, lean and the layout editor first; the buttons' rows follow
         // (finishCapture counts on that order).
         option(list, R.string.setting_touch, R.string.setting_touch_desc, new Choice() {
             final int[] names = {R.string.touch_auto, R.string.touch_always, R.string.touch_never};
@@ -806,6 +806,14 @@ public class LauncherActivity extends Activity {
         option(list, R.string.setting_weapon_buttons, R.string.setting_weapon_buttons_desc, new Choice() {
             public String label() { return getString(prefs.weaponButtons() ? R.string.on : R.string.off); }
             public void change(int s) { prefs.setWeaponButtons(!prefs.weaponButtons()); }
+        });
+        option(list, R.string.setting_lean, R.string.setting_lean_desc, new Choice() {
+            public String label() { return getString(prefs.leanToggle() ? R.string.lean_tap : R.string.lean_hold); }
+            public void change(int s) { prefs.setLeanToggle(!prefs.leanToggle()); }
+        });
+        option(list, R.string.setting_campaign_lean, R.string.setting_campaign_lean_desc, new Choice() {
+            public String label() { return getString(prefs.campaignLean() ? R.string.on : R.string.off); }
+            public void change(int s) { prefs.setCampaignLean(!prefs.campaignLean()); }
         });
         // The layout editor: where the touch buttons sit, their sizes and how visible they are.
         LinearLayout layoutRow = row();
@@ -892,7 +900,7 @@ public class LauncherActivity extends Activity {
         // Rebuild so a swapped action shows its new button too; keep the focus on the row.
         showPage(Page.CONTROLS);
         ViewGroup list = (ViewGroup) ((ScrollView) pageHolder.getChildAt(0)).getChildAt(0);
-        View row = list.getChildAt(8 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, layout editor, then the actions
+        View row = list.getChildAt(10 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, lean, campaign lean, layout editor, then the actions
         if (row != null) row.requestFocus();
     }
 
@@ -1191,14 +1199,14 @@ public class LauncherActivity extends Activity {
 
     private void pickExportFile() {
         if (!GameData.hasSaves(this)) {
-            if (importText != null) importText.setText(R.string.saves_export_none);
+            showResult(getString(R.string.saves_export_none));
             return;
         }
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("application/zip");
         i.putExtra(Intent.EXTRA_TITLE, "OpenMoHAA-saves-"
-                + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".zip");
+                + new java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".zip");
         startActivityForResult(i, REQ_EXPORT_SAVES);
     }
 
@@ -1212,8 +1220,27 @@ public class LauncherActivity extends Activity {
                 msg = getString(R.string.saves_export_error, e.getMessage() != null ? e.getMessage() : e.toString());
             }
             String m = msg;
-            ui.post(() -> { if (page == Page.FILES && importText != null) importText.setText(m); });
+            ui.post(() -> showResult(m));
         }, "export-saves").start();
+    }
+
+    // A result of importing or exporting saved games: under the Game files page's rows, and
+    // as a notice, as that line is often below the bottom of the screen.
+    private void showResult(String m) {
+        if (page == Page.FILES && importText != null) importText.setText(m);
+        android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    // Which campaigns imported saves went to ("Allied Assault 72, Spearhead 2"): a zip's own
+    // folders decide, whatever campaign is chosen.
+    private String where(int[] n) {
+        StringBuilder b = new StringBuilder();
+        for (int g = 0; g + 2 < n.length; g++) {
+            if (n[g + 2] == 0) continue;
+            if (b.length() > 0) b.append(", ");
+            b.append(gameName(g)).append(' ').append(n[g + 2]);
+        }
+        return b.toString();
     }
 
     private void importSavesResult(Intent data) {
@@ -1227,13 +1254,16 @@ public class LauncherActivity extends Activity {
         new Thread(() -> {
             String msg;
             try {
-                int n = GameData.importSaves(this, uris, game);
-                msg = n < 0 ? getString(R.string.saves_none) : getString(R.string.saves_imported, n);
+                int[] n = GameData.importSaves(this, uris, game);
+                msg = n == null ? getString(R.string.saves_none)
+                        : n[0] == 0 ? getString(R.string.saves_already)
+                        : n[1] == 0 ? getString(R.string.saves_imported, n[0], where(n))
+                        : getString(R.string.saves_imported_some, n[0], where(n), n[1]);
             } catch (Exception e) {
                 msg = getString(R.string.saves_error, e.getMessage() != null ? e.getMessage() : e.toString());
             }
             String m = msg;
-            ui.post(() -> { if (page == Page.FILES && importText != null) importText.setText(m); });
+            ui.post(() -> showResult(m));
         }, "saves").start();
     }
 
@@ -1613,8 +1643,9 @@ public class LauncherActivity extends Activity {
     private View card(String title, String sub, String icon, boolean big, View.OnClickListener click) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(big ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        c.setGravity(big ? Gravity.BOTTOM : Gravity.CENTER_VERTICAL);
-        c.setPadding(dp(22), dp(14), dp(18), dp(16));
+        // The small cards centre their icon and texts, so the space on each side matches.
+        c.setGravity(big ? Gravity.BOTTOM : Gravity.CENTER);
+        c.setPadding(big ? dp(22) : dp(18), dp(14), dp(18), dp(16));
         c.setContentDescription(title);
         TextView i = text(icon, big ? 34 : 24, GOLD, false);
         TextView t = text(title, big ? (title.length() > 12 ? 26 : 32) : 19, INK, true);
@@ -1627,14 +1658,15 @@ public class LauncherActivity extends Activity {
             c.addView(t);
             c.addView(s);
         } else {
-            i.setMinWidth(dp(34));
+            i.setGravity(Gravity.CENTER);
             c.addView(i);
             LinearLayout texts = new LinearLayout(this);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setPadding(dp(14), 0, 0, 0);
             texts.addView(t);
             texts.addView(s);
-            c.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            c.addView(texts, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         focusable(c, new TextView[]{t, s, i}, click);
         return c;

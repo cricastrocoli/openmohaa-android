@@ -21,6 +21,7 @@ computer needed.
   view, and the stick stays in one place (2.2.1; it can follow your thumb instead).
 - 🆕 **More touch buttons** (2.2.2): WEAPON 1 to 5 to pick a weapon directly (optional),
   scores and the console. Buttons can also be just buttons, for playing with more fingers.
+  2.2.3: hide the buttons you don't use, lean left and right, and move every button.
 - 🆕 **Brightness** with a live preview, on a scene from your own saved games. Dark levels
   now really get brighter: shadows too, not just the textures.
 - 🆕 **Memory card**: move the game to the SD card, and back.
@@ -121,7 +122,9 @@ Everything below was made for this Android version:
   stopped.
 - **Import saved games** from a PC or another device: the `.sav` files (with their `.ssv`
   and `.tga`), or a `.zip` of the `save` folder. A zip's `main`, `mainta` or `maintt` folders
-  send each save to the right game.
+  send each save to the right game. 🆕 This device's saves are never written over: one that's
+  already here is skipped, and one whose name is taken here (each device numbers its saves the
+  same way) comes in under the next free number.
 - **Export saved games**: every campaign's saves in one `.zip`, saved where you choose. It
   imports on another device, or unpacks into OpenMoHAA's folder on a PC.
 - **Move the game files**: they're in the app's folder (Android/data) by default. They can
@@ -208,7 +211,12 @@ Defaults (every button can be changed on the **Controls** page):
 | Select + Start | On-screen keyboard (open / close) |
 | Android Back button | Menu |
 
-Crouch and walk are **toggles** rather than held, which is easier on a handheld.
+Crouch and walk are **toggles** rather than held, which is easier on a handheld. 🆕 **Lean**
+is held, as on a PC; the **Lean** option on the Controls page makes it a toggle too (a press
+leans, the next, or moving, stands straight), for the controller and the touch buttons.
+Allied Assault has no leaning in its campaign, as on a PC (only in multiplayer); turn on
+**Lean in the Allied Assault campaign** on the Controls page to lean there too. In Spearhead
+and Breakthrough you lean only while standing still.
 
 In the game's menus the sticks move the pointer, **A** clicks, **B** / **Start** go back and
 the D-pad works as the arrow keys. After a level loads, the pointer is already on the
@@ -272,7 +280,10 @@ ignores touches, so a stray touch does nothing).
   launcher's pages have a back button.
 - 🆕 **Layout editor** (Controls → Edit the touch controls): drag a button or the stick to
   move it, pinch it or use − / + to resize it (60% to 200%), and set how visible the controls
-  are (50% to 300%). Default puts everything back.
+  are (50% to 300%). 🆕 **Hide** any button you don't use (faded buttons in the editor are
+  hidden: pick one and tap **Show**), including the keyboard and console buttons, which can be
+  moved too. **Lean left** and **lean right** buttons are there, right of the stick, hidden until you show them (the pair comes together).
+  Drag the editor's panel by its title to reach what's under it. Default puts everything back.
 
 ![The touch controls' layout editor](docs/screenshots/en-layout.jpg)
 

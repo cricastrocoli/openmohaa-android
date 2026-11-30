@@ -30,7 +30,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     // Actions, as numbered in android_input.cpp.
     private static final int JUMP = 0, USE = 1, RELOAD = 2, ITEM = 3, NEXTWEAPON = 5, ALTFIRE = 6,
-            FIRE = 7, CROUCH = 8, MENU = 14, SCORES = 15;
+            FIRE = 7, CROUCH = 8, LEANLEFT = 12, LEANRIGHT = 13, MENU = 14, SCORES = 15;
     // The weapon slot buttons run a command instead of an action; these numbers only name them
     // in the saved layout.
     private static final int SLOT = 100;
@@ -60,11 +60,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // The keyboard button: at the left edge, halfway down (clear of menus' fields and of the
     // HUD); in menus too (to type a server address, a name, or press keys when binding the
     // game's own controls).
+    // (kbX, kbY, kbR: its default place, clear of a front camera; kbHome: where it is.)
     private float kbX, kbY, kbR;
     private boolean kbPressed;
     private int kbFinger = -1;
     // The console button, above the keyboard button: opens the console with the keyboard.
-    private float cbY;
+    // Both can be moved, sized and hidden in the editor; their ids in the saved layout are -2, -3.
+    private static final int KEYBOARD_ID = -2, CONSOLE_ID = -3;
+    private final Button kbHome = new Button(KEYBOARD_ID, 0, 0, 0, 22, false);
+    private final Button cbHome = new Button(CONSOLE_ID, 0, 0, 0, 22, false);
+    private float cbDefY;
     private boolean cbPressed;
     private int cbFinger = -1;
 
@@ -87,6 +92,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         final float fromRight, fromBottom, radius;
         float top = Float.NaN;  // a button in the row at the top: its place from the centre (dp)
         int slot = -1;          // a weapon slot button (0-4): runs SLOT_COMMANDS[slot]
+        boolean fromLeft;       // placed from the left edge (fromRight is then from the left)
+        boolean hiddenByDefault, hidden;  // hidden: the player's (the editor), or by default
+        boolean twoLines;       // its label: a word above and a short sign below
         // Held buttons (fire, aim, jump: they must react at once) act while the finger is on
         // them, and the finger can turn the view at the same time. The others act on a tap (on lifting the finger): a finger
         // that drags from them turns the view instead, so the buttons don't take space from
@@ -125,11 +133,23 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             new Button(MENU, R.string.touch_menu, -1, -1, 26, false),  // top centre
             new Button(SCORES, R.string.touch_scores, -1, -1, 24, true),  // the top row, held
             slot(0), slot(1), slot(2), slot(3), slot(4),  // optional, the top row
+            // Lean left / right: hidden until the player shows them in the editor; side by side
+            // right of the stick (clear of the editor's panel), held.
+            lean(LEANLEFT, R.string.touch_lean_left, 232), lean(LEANRIGHT, R.string.touch_lean_right, 290),
     };
+
+    private static Button lean(int action, int label, float fromLeft) {
+        Button b = new Button(action, label, fromLeft, 50, 24, true);
+        b.fromLeft = true;
+        b.hiddenByDefault = b.hidden = true;
+        b.twoLines = true;
+        return b;
+    }
 
     private static Button slot(int i) {
         Button b = new Button(SLOT + i, R.string.touch_weapon_slot, -1, -1, 25, false);
         b.slot = i;
+        b.twoLines = true;
         return b;
     }
 
@@ -143,7 +163,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         }
     }
 
+    // In play: the buttons the player has (the weapon buttons with their option on), not hidden.
     private boolean shown(Button b) {
+        return inEditor(b) && !b.hidden;
+    }
+
+    // In the editor, hidden ones too (faded), to show them again.
+    private boolean inEditor(Button b) {
         return b.slot < 0 || weaponButtons;
     }
 
@@ -190,10 +216,13 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private boolean fixedStick;  // the launcher's option: the stick stays at stickHome
     private final boolean buttonsAim, weaponButtons;  // the launcher's options
 
-    // The buttons and the stick: what the editor moves and the layout keeps.
+    // The buttons, the stick and the keyboard and console buttons: what the editor moves and
+    // the layout keeps.
     private Button[] editable() {
-        Button[] all = java.util.Arrays.copyOf(buttons, buttons.length + 1);
+        Button[] all = java.util.Arrays.copyOf(buttons, buttons.length + 3);
         all[buttons.length] = stickHome;
+        all[buttons.length + 1] = kbHome;
+        all[buttons.length + 2] = cbHome;
         return all;
     }
 
@@ -236,7 +265,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // ---- Layout (the editor) ---------------------------------------------------------------
 
     private void applyLayout(String s) {
-        for (Button b : editable()) { b.fx = b.fy = -1; b.scale = 1; }
+        for (Button b : editable()) { b.fx = b.fy = -1; b.scale = 1; b.hidden = b.hiddenByDefault; }
         if (s == null || s.isEmpty()) return;
         for (String e : s.split(";")) {
             try {
@@ -248,6 +277,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     b.fx = clamp01(Float.parseFloat(v[0]));
                     b.fy = clamp01(Float.parseFloat(v[1]));
                     b.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Float.parseFloat(v[2])));
+                    if (v.length > 3 && b != stickHome) b.hidden = v[3].trim().equals("0");
                 }
             } catch (RuntimeException ignored) {
             }
@@ -264,11 +294,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     String layout() {
         StringBuilder sb = new StringBuilder();
         for (Button b : editable()) {
-            if (b.fx < 0 && b.scale == 1) continue;
+            if (b.fx < 0 && b.scale == 1 && b.hidden == b.hiddenByDefault) continue;
             if (b.fx < 0) { b.fx = b.x / getWidth(); b.fy = b.y / getHeight(); }
             if (sb.length() > 0) sb.append(';');
+            // place, size, and shown (1) or hidden (0)
             sb.append(b.action).append(':')
-                    .append(String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.3f", b.fx, b.fy, b.scale));
+                    .append(String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.3f,%d", b.fx, b.fy, b.scale, b.hidden ? 0 : 1));
         }
         return sb.toString();
     }
@@ -288,6 +319,23 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     }
 
     boolean hasSelection() { return selected != null; }
+
+    // Hiding: any button but the stick.
+    boolean selectedHideable() { return selected != null && selected != stickHome; }
+
+    boolean selectedHidden() { return selected != null && selected.hidden; }
+
+    void toggleSelectedHidden() {
+        if (!selectedHideable()) return;
+        selected.hidden = !selected.hidden;
+        // The two lean buttons come and go together: one side alone is no use.
+        if (selected.action == LEANLEFT || selected.action == LEANRIGHT) {
+            for (Button b : editable()) {
+                if (b.action == LEANLEFT || b.action == LEANRIGHT) b.hidden = selected.hidden;
+            }
+        }
+        invalidate();
+    }
 
     float selectedScale() { return selected != null ? selected.scale : 1f; }
 
@@ -310,7 +358,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 Button[] all = editable();
                 for (int i = all.length - 1; i >= 0; i--) {
                     Button b = all[i];
-                    if (!shown(b)) continue;
+                    if (!inEditor(b)) continue;
                     float dx = x - b.x, dy = y - b.y, reach = Math.max(b.r * 1.15f, 24 * unit);
                     if (dx * dx + dy * dy <= reach * reach) { selected = b; dragDX = dx; dragDY = dy; break; }
                 }
@@ -441,8 +489,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
         // The keyboard button (any finger): opens or closes Android's keyboard on release.
         if (keyboardShown()) {
-            float kx = x - kbX, ky = y - kbY;
-            boolean on = kx * kx + ky * ky <= kbR * kbR * 1.3f;
+            float kx = x - kbHome.x, ky = y - kbHome.y;
+            boolean on = !kbHome.hidden && kx * kx + ky * ky <= kbHome.r * kbHome.r * 1.3f;
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && on) {
                 kbPressed = true;
                 kbFinger = id;
@@ -458,8 +506,8 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             }
             if (kbPressed && action == MotionEvent.ACTION_MOVE && fingersExcept(e, kbFinger) == 0) return true;
             // The console button, the same way.
-            float cx = x - kbX, cy = y - cbY;
-            boolean onC = cx * cx + cy * cy <= kbR * kbR * 1.3f;
+            float cx = x - cbHome.x, cy = y - cbHome.y;
+            boolean onC = !cbHome.hidden && cx * cx + cy * cy <= cbHome.r * cbHome.r * 1.3f;
             if ((action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) && onC) {
                 cbPressed = true;
                 cbFinger = id;
@@ -676,7 +724,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         kbX = (22 + 12) * unit;
         kbY = h / 2f;
         avoidCutout();
-        cbY = kbY - kbR * 2.6f;
+        cbDefY = kbY - kbR * 2.6f;
         place(w, h);
     }
 
@@ -696,6 +744,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         float sm = stickHome.r + 4 * unit;
         if (w > 2 * sm) stickHome.x = Math.max(sm, Math.min(w - sm, stickHome.x));
         if (h > 2 * sm) stickHome.y = Math.max(sm, Math.min(h - sm, stickHome.y));
+        // The keyboard and console buttons: at the left edge (see avoidCutout), or the player's.
+        Button[] edge = {kbHome, cbHome};
+        for (Button b : edge) {
+            b.r = b.radius * unit * b.scale;
+            b.x = b.fx >= 0 ? b.fx * w : kbX;
+            b.y = b.fy >= 0 ? b.fy * h : (b == kbHome ? kbY : cbDefY);
+            float m = b.r + 4 * unit;
+            if (w > 2 * m) b.x = Math.max(m, Math.min(w - m, b.x));
+            if (h > 2 * m) b.y = Math.max(m, Math.min(h - m, b.y));
+        }
         for (Button b : buttons) {
             b.r = b.radius * unit * b.scale * (nearTopRow(b) ? 0.8f : 1f);
             if (b.fx >= 0) {
@@ -706,7 +764,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 b.y = (26 + 12) * unit;
             } else {
                 float[] at = home(b);
-                b.x = w - at[0] * unit;
+                b.x = b.fromLeft ? at[0] * unit : w - at[0] * unit;
                 b.y = h - at[1] * unit;
             }
             // Always whole on the screen: a layout made on a taller or wider screen, or a
@@ -724,9 +782,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         return w > width ? size * width / w : size;
     }
 
-    // The controls' alpha, times the player's visibility setting.
+    // The controls' alpha, times the player's visibility setting (a third of it for a hidden
+    // button in the editor).
+    private boolean ghost;
+
     private int a(int alpha) {
-        return Math.max(0, Math.min(255, Math.round(alpha * opacity)));
+        return Math.max(0, Math.min(255, Math.round(alpha * opacity * (ghost ? 0.35f : 1f))));
+    }
+
+    // The editor's pick: a gold halo.
+    private void halo(Canvas c, Button b) {
+        if (!edit || b != selected) return;
+        ring.setColor(Color.argb(230, 230, 190, 90));
+        ring.setStrokeWidth(4 * dp);
+        c.drawCircle(b.x, b.y, b.r + 6 * dp, ring);
+        ring.setStrokeWidth(2 * dp);
     }
 
     // A phone's front camera sits in the screen, often at the left edge halfway down in
@@ -750,8 +820,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     @Override
     protected void onDraw(Canvas c) {
-        if (keyboardShown()) {
+        if (keyboardShown() && (edit || !kbHome.hidden)) {
             // The keyboard button: a small key-cap with three rows of dots.
+            float kbX = kbHome.x, kbY = kbHome.y, kbR = kbHome.r;
+            ghost = edit && kbHome.hidden;
+            halo(c, kbHome);
             fill.setColor(kbPressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
             c.drawCircle(kbX, kbY, kbR, fill);
             ring.setColor(kbPressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
@@ -767,33 +840,32 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 }
             }
         }
-        if (keyboardShown()) {
+        if (keyboardShown() && (edit || !cbHome.hidden)) {
             // The console button: ">_".
+            ghost = edit && cbHome.hidden;
+            halo(c, cbHome);
             fill.setColor(cbPressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
-            c.drawCircle(kbX, cbY, kbR, fill);
+            c.drawCircle(cbHome.x, cbHome.y, cbHome.r, fill);
             ring.setColor(cbPressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
-            c.drawCircle(kbX, cbY, kbR, ring);
-            label.setTextSize(kbR * 0.8f);
+            c.drawCircle(cbHome.x, cbHome.y, cbHome.r, ring);
+            label.setTextSize(cbHome.r * 0.8f);
             label.setAlpha(a(200));
-            c.drawText(">_", kbX, cbY + label.getTextSize() * 0.35f, label);
+            c.drawText(">_", cbHome.x, cbHome.y + label.getTextSize() * 0.35f, label);
         }
+        ghost = false;
         if (!controlsShown()) return;
         for (Button b : buttons) {
-            if (!shown(b)) continue;
-            if (edit && b == selected) {  // the editor's pick: a gold halo
-                ring.setColor(Color.argb(230, 230, 190, 90));
-                ring.setStrokeWidth(4 * dp);
-                c.drawCircle(b.x, b.y, b.r + 6 * dp, ring);
-                ring.setStrokeWidth(2 * dp);
-            }
+            if (edit ? !inEditor(b) : !shown(b)) continue;
+            ghost = edit && b.hidden;  // hidden: faded in the editor
+            halo(c, b);
             fill.setColor(b.pressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
             c.drawCircle(b.x, b.y, b.r, fill);
             ring.setColor(b.pressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
             c.drawCircle(b.x, b.y, b.r, ring);
             label.setAlpha(a(210));
-            if (b.slot >= 0) {
-                // "WEAPON 1": the word small above, the number large below.
-                String text = getContext().getString(b.label, b.slot + 1);
+            if (b.twoLines) {
+                // "WEAPON 1", "LEAN ◀": the word small above, the number or sign large below.
+                String text = b.slot >= 0 ? getContext().getString(b.label, b.slot + 1) : getContext().getString(b.label);
                 int sp = text.lastIndexOf(' ');
                 String word = sp > 0 ? text.substring(0, sp) : text, num = sp > 0 ? text.substring(sp + 1) : "";
                 label.setTextSize(fit(word, b.r * 0.34f, b.r * 1.6f));
@@ -806,6 +878,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 c.drawText(text, b.x, b.y + label.getTextSize() * 0.35f, label);
             }
         }
+        ghost = false;
         // The stick: where the thumb holds it, or a hint of it at rest (a fixed one, plainer).
         float r = stickHome.r;
         float cx = stickHeld ? stickX : stickHome.x, cy = stickHeld ? stickY : stickHome.y;

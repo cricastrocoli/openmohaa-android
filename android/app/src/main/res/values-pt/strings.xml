@@ -126,7 +126,9 @@
     <string name="setting_garand_desc">No jogo original, o M1 Garand só recarrega com o pente vazio. Ligado, ele recarrega como as outras armas (campanha).</string>
     <string name="refresh_capped">Tela limitada a 60 Hz nas configurações</string>
     <string name="files_import_saves">Importar saves (%1$s)</string>
-    <string name="saves_imported">%1$d saves importados.</string>
+    <string name="saves_imported">%1$d saves importados (%2$s).</string>
+    <string name="saves_imported_some">%1$d saves importados (%2$s). %3$d já estavam neste aparelho.</string>
+    <string name="saves_already">Esses saves já estavam neste aparelho.</string>
     <string name="saves_none">Nenhum save encontrado. Escolha os arquivos .sav (com os .ssv e .tga), ou um .zip com eles.</string>
     <string name="saves_error">Não foi possível importar os saves: %1$s</string>
     <string name="files_export_saves">Exportar saves (todas as campanhas)</string>
@@ -148,6 +150,8 @@
     <string name="touch_item">ITEM</string>
     <string name="touch_menu">MENU</string>
     <string name="touch_scores">PLACAR</string>
+    <string name="touch_lean_left">INCLINAR ◀</string>
+    <string name="touch_lean_right">INCLINAR ▶</string>
     <string name="touch_weapon_slot">ARMA %d</string>
     <string name="update_available">Nova versão %1$s disponível: atualizar</string>
     <string name="update_downloading">Baixando a versão %1$s… %2$d%%</string>
@@ -203,9 +207,11 @@
     <string name="card_missing_card">Coloque o cartão de volta</string>
     <string name="card_missing_card_sub">A tela atualiza sozinha quando o cartão voltar. Se não atualizar, toque aqui.</string>
     <string name="layout_open">Editar os controles de toque</string>
-    <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem.</string>
+    <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem, oculte os que não usa ou mostre outros (inclinar para os lados).</string>
     <string name="layout_title">Controles de toque</string>
-    <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. O analógico fica onde você o colocar com Analógico fixo ligado (página Controles).</string>
+    <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. Botões apagados estão ocultos (para começar, os de inclinar): escolha um e toque em Mostrar. Arraste este painel pelo título.</string>
+    <string name="layout_hide">Ocultar</string>
+    <string name="layout_show">Mostrar</string>
     <string name="layout_size">Tamanho</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">escolha um botão</string>
@@ -215,6 +221,12 @@
     <string name="setting_fixed_stick">Analógico fixo</string>
     <string name="setting_buttons_aim">Botões também miram</string>
     <string name="setting_buttons_aim_desc">Ligado: o dedo que arrasta a partir de um botão gira a visão, para atirar e mirar com o mesmo polegar. Desligado: os botões são só botões, para jogar com mais dedos (pegada em garra).</string>
+    <string name="setting_lean">Inclinar</string>
+    <string name="setting_lean_desc">Segurar: você inclina enquanto segura o botão, como no PC. Tocar: um toque inclina, o próximo volta (andar também volta). Vale para os botões de toque e para o controle (direcional ← / → no padrão). No Spearhead e no Breakthrough, só inclina com você parado.</string>
+    <string name="setting_campaign_lean">Inclinar na campanha do Allied Assault</string>
+    <string name="setting_campaign_lean_desc">O Allied Assault não tem inclinação na campanha, como no PC; só no multiplayer. Ligado, você inclina na campanha também, como no multiplayer. O Spearhead e o Breakthrough sempre inclinam.</string>
+    <string name="lean_hold">Segurar</string>
+    <string name="lean_tap">Tocar</string>
     <string name="setting_weapon_buttons">Botões das armas</string>
     <string name="setting_weapon_buttons_desc">Coloca os botões ARMA 1 a ARMA 5 no alto da tela, para escolher a arma direto (pistola, fuzil, submetralhadora, metralhadora, granada), como as teclas 1 a 5 do PC.</string>
     <string name="setting_fixed_stick_desc">Ligado: o analógico de toque fica sempre no mesmo lugar (mude-o no editor de layout). Desligado: ele aparece onde o polegar esquerdo encostar.</string>

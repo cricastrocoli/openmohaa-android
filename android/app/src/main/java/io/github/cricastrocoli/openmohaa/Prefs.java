@@ -97,6 +97,12 @@ public final class Prefs {
     // Off: a finger that drags from a button doesn't turn the view (claw grips).
     public boolean buttonsAim() { return p.getBoolean("buttonsAim", true); }
     public void setButtonsAim(boolean b) { p.edit().putBoolean("buttonsAim", b).apply(); }
+    // Lean: held, as on a PC (default), or on a press and off on the next.
+    public boolean leanToggle() { return p.getBoolean("leanToggle", false); }
+    public void setLeanToggle(boolean b) { p.edit().putBoolean("leanToggle", b).apply(); }
+    // Allied Assault's campaign has no leaning (as on a PC); this turns it on, as in multiplayer.
+    public boolean campaignLean() { return p.getBoolean("campaignLean", false); }
+    public void setCampaignLean(boolean b) { p.edit().putBoolean("campaignLean", b).apply(); }
     // The optional WEAPON 1-5 touch buttons, at the top.
     public boolean weaponButtons() { return p.getBoolean("weaponButtons", false); }
     public void setWeaponButtons(boolean b) { p.edit().putBoolean("weaponButtons", b).apply(); }
@@ -224,6 +230,8 @@ public final class Prefs {
         set(a, "rp_aim_invert", invertAim() ? "1" : "0");
         set(a, "g_garandreload", garandReload() ? "1" : "0");
         set(a, "rp_aimassist", aimAssist() ? "1" : "0");
+        set(a, "rp_lean_toggle", leanToggle() ? "1" : "0");
+        set(a, "g_splean", campaignLean() ? "1" : "0");
         StringBuilder map = new StringBuilder();
         for (int i = 0; i < ACTIONS.length; i++) {
             if (i > 0) map.append(',');
