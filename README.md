@@ -282,7 +282,7 @@ A controller is still the best way to play: aiming with a stick is more precise.
   installer, the installer (about 2.5 GB) must be on the device while it installs; it can be
   deleted afterwards.
 
-**Tested on:**
+**Tested on** (all with the default graphics quality, High):
 
 | Device | Chip | Result |
 |---|---|---|
@@ -290,9 +290,10 @@ A controller is still the best way to play: aiming with a stick is more precise.
 | Retroid Pocket Nova | Snapdragon 8 Gen 2 (QCS8550) | Native resolution (1280×960, 4:3), 120 FPS |
 | Retroid Pocket 5 | Snapdragon 865 | Native resolution (1080p), steady 60 FPS |
 | Samsung Galaxy S23 (Android 16) | Snapdragon 8 Gen 2 | Native resolution, 120 FPS; installed from the GOG installer in about 2 minutes |
-| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Native resolution (1080p), High preset, steady 60 FPS (tested by Joel Lima) |
+| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Native resolution (1080p), steady 60 FPS (tested by Joel Lima) |
+| Mangmi AIR X | Snapdragon 662 | Native resolution (1080p), 60 FPS (tested by Joel Lima) |
 
-The RG55G1 has an entry-level chip, so the game doesn't need a high-end device. Other devices
+The RG55G1 and the AIR X have entry-level chips, so the game doesn't need a high-end device. Other devices
 with similar chips should work. Reports are welcome in [Issues](../../issues).
 
 ## Installing

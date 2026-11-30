@@ -293,7 +293,7 @@ Um controle continua sendo o melhor jeito de jogar: a mira no analógico é mais
   GOG, o instalador (cerca de 2,5 GB) precisa estar no aparelho durante a instalação; depois
   ele pode ser apagado.
 
-**Testado em:**
+**Testado em** (todos com a qualidade gráfica padrão, Alta):
 
 | Aparelho | Processador | Resultado |
 |---|---|---|
@@ -301,9 +301,10 @@ Um controle continua sendo o melhor jeito de jogar: a mira no analógico é mais
 | Retroid Pocket Nova | Snapdragon 8 Gen 2 (QCS8550) | Resolução nativa (1280×960, 4:3), 120 FPS |
 | Retroid Pocket 5 | Snapdragon 865 | Resolução nativa (1080p), 60 FPS estáveis |
 | Samsung Galaxy S23 (Android 16) | Snapdragon 8 Gen 2 | Resolução nativa, 120 FPS; instalado pelo instalador da GOG em cerca de 2 minutos |
-| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Resolução nativa (1080p), qualidade Alta, 60 FPS estáveis (testado por Joel Lima) |
+| Anbernic RG55G1 | Snapdragon G1 Gen 2 | Resolução nativa (1080p), 60 FPS estáveis (testado por Joel Lima) |
+| Mangmi AIR X | Snapdragon 662 | Resolução nativa (1080p), 60 FPS (testado por Joel Lima) |
 
-O RG55G1 tem um processador de entrada: o jogo não precisa de um aparelho topo de linha.
+O RG55G1 e o AIR X têm processadores de entrada: o jogo não precisa de um aparelho topo de linha.
 Outros aparelhos com processadores parecidos devem funcionar. Relatos são bem-vindos nas
 [Issues](../../issues).
 
