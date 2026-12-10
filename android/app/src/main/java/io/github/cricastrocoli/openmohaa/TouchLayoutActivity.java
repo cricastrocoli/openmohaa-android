@@ -38,7 +38,7 @@ public class TouchLayoutActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TouchControls controls;
-    private TextView sizeLabel, opacityLabel, hint, hideButton;
+    private TextView sizeLabel, opacityLabel, hint, hideButton, copyButton;
     private float density;
 
     @Override
@@ -112,7 +112,18 @@ public class TouchLayoutActivity extends Activity {
             controls.toggleSelectedHidden();
             update();
         });
-        actions.addView(hideButton);
+        // A second one of the picked button (fire on both sides, say).
+        copyButton = button(getString(R.string.layout_duplicate), false, v -> {
+            controls.duplicateSelected();
+            update();
+        });
+        // The picked button's own row, above the panel's.
+        LinearLayout picked = new LinearLayout(this);
+        picked.setOrientation(LinearLayout.HORIZONTAL);
+        picked.setPadding(0, dp(6), 0, 0);
+        picked.addView(hideButton);
+        picked.addView(copyButton);
+        panel.addView(picked);
         actions.addView(button(getString(R.string.layout_reset), false, v -> {
             controls.resetLayout();
             controls.setOpacity(1f);
@@ -182,7 +193,10 @@ public class TouchLayoutActivity extends Activity {
         sizeLabel.setText(controls.hasSelection() ? getString(R.string.layout_size_value, Math.round(controls.selectedScale() * 100))
                 : getString(R.string.layout_pick));
         opacityLabel.setText(Math.round(controls.opacity() * 100) + "%");
-        hideButton.setText(controls.selectedHidden() ? R.string.layout_show : R.string.layout_hide);
+        hideButton.setText(controls.selectedIsCopy() ? R.string.layout_remove
+                : controls.selectedHidden() ? R.string.layout_show : R.string.layout_hide);
+        copyButton.setEnabled(controls.selectedCopyable());
+        copyButton.setAlpha(controls.selectedCopyable() ? 1f : 0.4f);
         hideButton.setEnabled(controls.selectedHideable());
         hideButton.setAlpha(controls.selectedHideable() ? 1f : 0.4f);
     }

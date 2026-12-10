@@ -14,19 +14,26 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.2.
+🆕 marks what's new in 2.3.
 
-- 🆕 **Touch controls your way**: move and resize every button, and set how visible they
+- 🆕 **Rumble**: the controller rumbles when you fire, get hit or something explodes nearby
+  (with touch controls, the device does). Light, strong or off.
+- 🆕 **More touch buttons**: walk, holster, drop the weapon and WEAPON 6 (heavy weapons, such
+  as the bazooka); and **Duplicate** in the layout editor, for a second fire button on the
+  other side, say.
+- 🆕 **Mods made of several .pk3 files**, from one .zip, are one mod: switched on and off
+  and removed together.
+- **Touch controls your way**: move and resize every button, and set how visible they
   are, in a layout editor. A new default layout keeps the lower right free for turning the
   view, and the stick stays in one place (2.2.1; it can follow your thumb instead).
-- 🆕 **More touch buttons** (2.2.2): WEAPON 1 to 5 to pick a weapon directly (optional),
+- **More touch buttons** (2.2.2): WEAPON 1 to 5 to pick a weapon directly (optional),
   scores and the console. Buttons can also be just buttons, for playing with more fingers.
   2.2.3: hide the buttons you don't use, lean left and right, and move every button.
-- 🆕 **Brightness** with a live preview, on a scene from your own saved games. Dark levels
+- **Brightness** with a live preview, on a scene from your own saved games. Dark levels
   now really get brighter: shadows too, not just the textures.
-- 🆕 **Memory card**: move the game to the SD card, and back.
-- 🆕 **Sliders in the game's menus** work by touch: hold and drag.
-- 🆕 **Touch aim acceleration** can be turned off.
+- **Memory card**: move the game to the SD card, and back.
+- **Sliders in the game's menus** work by touch: hold and drag.
+- **Touch aim acceleration** can be turned off.
 - **Game files you can reach**: the app's files show up as "OpenMoHAA" in Android's Files
   app, and you can move them to an OpenMoHAA folder on the internal storage, where any file
   manager reaches them (Android 11 and later hide Android/data).
@@ -104,7 +111,7 @@ Everything below was made for this Android version:
 - English and Brazilian Portuguese, following the device's language.
 - Credits when the game starts.
 - Updates from inside the app (from 1.2.1 on): when a new version is out, the home page says
-  so; a tap shows 🆕 what's new in it, and **Update** downloads it and Android asks you to
+  so; a tap shows what's new in it, and **Update** downloads it and Android asks you to
   confirm the update (the first time, also to let the app install updates). Your game files, saves and settings stay. It checks this
   project's GitHub release page at most once a day; nothing about you or your device is sent.
 
@@ -122,7 +129,7 @@ Everything below was made for this Android version:
   stopped.
 - **Import saved games** from a PC or another device: the `.sav` files (with their `.ssv`
   and `.tga`), or a `.zip` of the `save` folder. A zip's `main`, `mainta` or `maintt` folders
-  send each save to the right game. 🆕 This device's saves are never written over: one that's
+  send each save to the right game. This device's saves are never written over: one that's
   already here is skipped, and one whose name is taken here (each device numbers its saves the
   same way) comes in under the next free number.
 - **Export saved games**: every campaign's saves in one `.zip`, saved where you choose. It
@@ -132,7 +139,7 @@ Everything below was made for this Android version:
   - `OpenMoHAA` on the internal storage, where any file manager reaches them and they stay if
     the app is uninstalled. This asks for access to all files (the app only uses its
     OpenMoHAA folder).
-  - 🆕 the **memory card** (the app's folder on it; no permission needed). The app checks
+  - the **memory card** (the app's folder on it; no permission needed). The app checks
     there's room first. If the card is taken out, the launcher says so instead of offering to
     import the game again, and picks the card up again as soon as it's back.
 
@@ -153,7 +160,7 @@ Everything below was made for this Android version:
 | Resolution | Native, or 900, 720 or 540 lines (the width follows the screen's shape) |
 | Aspect ratio | Widescreen, **menus in 4:3**, 4:3 (4:3 screens start on 4:3) |
 | Graphics quality | Custom (the game's menus), low, medium, **high**, very high |
-| 🆕 Brightness | 80% to 200% (**100%**), with a preview |
+| Brightness | 80% to 200% (**100%**), with a preview |
 | Frame rate | 30, **60** (default), 90, **120**, unlimited |
 | HUD size | 100%, **125%** (default), 150% |
 | Scanline filter | **Off**, light, medium, strong |
@@ -170,7 +177,7 @@ Everything below was made for this Android version:
 - **Graphics presets** set texture detail and filtering, level of detail, shadows,
   effects, decals and smoke. A new install starts on High (the game's defaults); if you
   already played, Custom keeps what you set in the game's own menus.
-- 🆕 **Brightness** has its own page: a scene from your saved games (the game keeps a
+- **Brightness** has its own page: a scene from your saved games (the game keeps a
   picture with each save; the darkest comes first) brightens or darkens as you slide, the way
   the game will look. Tap the picture or use LB / RB for another scene. On Android the game
   used to brighten only the textures, so shadows stayed black; now the lighting gets
@@ -211,12 +218,17 @@ Defaults (every button can be changed on the **Controls** page):
 | Select + Start | On-screen keyboard (open / close) |
 | Android Back button | Menu |
 
-Crouch and walk are **toggles** rather than held, which is easier on a handheld. 🆕 **Lean**
+Crouch and walk are **toggles** rather than held, which is easier on a handheld. **Lean**
 is held, as on a PC; the **Lean** option on the Controls page makes it a toggle too (a press
 leans, the next, or moving, stands straight), for the controller and the touch buttons.
 Allied Assault has no leaning in its campaign, as on a PC (only in multiplayer); turn on
 **Lean in the Allied Assault campaign** on the Controls page to lean there too. In Spearhead
 and Breakthrough you lean only while standing still.
+
+🆕 **Rumble** (Controls page): **Light** (default), **Strong** or **Off**. The controller rumbles
+when you fire (rockets hardest, machine guns lightly), get hit (more for a harder hit) or
+something explodes nearby. With touch controls, the device rumbles instead. The PC game has no
+rumble.
 
 In the game's menus the sticks move the pointer, **A** clicks, **B** / **Start** go back and
 the D-pad works as the arrow keys. After a level loads, the pointer is already on the
@@ -230,15 +242,18 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
   (`global/`, `textures/`, `sound/`…). Zips laid out as `MyMod/main/…` work too: the launcher
   sorts the folders out, and each expansion's part (`mainta/`, `maintt/`) goes to the right
   game.
-- Switch each mod on and off (A) or remove it (Y).
+- Switch each mod on and off (A) or remove it (Y). 🆕 A mod made of several `.pk3` files,
+  imported from one `.zip`, is listed once and switched and removed as a whole.
+- 🆕 A `.zip` Android can't open (some use Deflate64 compression) gets a message saying so:
+  extract it on a computer and import its `.pk3` files instead.
 - Mods load over the game's files, in alphabetical order.
 
 ### Fixes in the game
 
-- 🆕 Brightness also brightens the levels' lighting (shadows stayed black before).
-- 🆕 Pressing next or previous weapon again during a weapon switch goes one weapon further,
+- Brightness also brightens the levels' lighting (shadows stayed black before).
+- Pressing next or previous weapon again during a weapon switch goes one weapon further,
   instead of picking the same one again (in the campaign and on servers running this port).
-- 🆕 Sliders in the game's menus can be dragged by touch.
+- Sliders in the game's menus can be dragged by touch.
 - The weapon in your hands is drawn from closer to the eye than the rest of the world, so
   mods that hold it close (iron sights) no longer have it cut off.
 - Online play: the server browser no longer crashes the game, and it lists servers again.
@@ -250,42 +265,47 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
 
 ## Touch controls
 
-![On-screen touch controls in a mission, with the default layout](docs/screenshots/touch.jpg)
+![On-screen touch controls in a mission, with the weapon buttons and the optional ones shown](docs/screenshots/touch.jpg)
 
 For playing on a phone without a controller. By default (**Automatic**) the on-screen controls
 show only while no controller is connected: plug one in or pair it, even mid-game, and they
 go away. Change it on the **Controls** page: Automatic, **Always** or **Never** (the screen
 ignores touches, so a stray touch does nothing).
 
-- **Move:** 🆕 a stick fixed at the lower left (move or resize it in the layout editor). With
+- **Move:** a stick fixed at the lower left (move or resize it in the layout editor). With
   **Fixed stick** off (Controls page), it appears wherever your thumb lands on the left part of
   the screen instead.
-- **Aim:** drag anywhere on the right part, including from the buttons (🆕 with **Buttons
+- **Aim:** drag anywhere on the right part, including from the buttons (with **Buttons
   also aim** off, on the Controls page, the buttons are only buttons: for claw grips). Slow drags are
-  precise; fast swipes turn faster, for quick turns (🆕 **Touch aim acceleration** on the
+  precise; fast swipes turn faster, for quick turns (**Touch aim acceleration** on the
   Controls page turns that off). With **gyro aiming**, turning the phone fine-tunes the aim.
 - **Buttons:** fire and aim (held), reload, jump, crouch, use, weapon (which also picks
-  the grenade), item, menu and 🆕 scores (held, like Tab on a PC). 🆕 By default they're up
-  the right side, leaving the lower right free for turning the view. 🆕 Quick taps in a row
-  all count, so the weapon button can skip through several weapons.
-- 🆕 **Weapon buttons** (optional, Controls page): WEAPON 1 to WEAPON 5 at the top pick the
-  pistol, rifle, submachine gun, machine gun or grenade directly, like the 1 to 5 keys on a PC.
+  the grenade), item, menu and scores (held, like Tab on a PC). By default they're up
+  the right side, leaving the lower right free for turning the view. Quick taps in a row
+  all count, so the weapon button can skip through several weapons. 🆕 Optional (show them in
+  the layout editor): **walk** (on / off, as R3 on a controller), **holster** (for the
+  missions where you show your papers) and **drop** the weapon (multiplayer).
+- **Weapon buttons** (optional, Controls page): WEAPON 1 to 🆕 WEAPON 6 at the top pick the
+  pistol, rifle, submachine gun, machine gun, grenade or heavy weapon (bazooka) directly, like
+  the 1 to 6 keys on a PC.
   Fire, aim and jump act as soon as they are touched; the others act on a tap, and a drag
   that starts on them turns the view instead.
 - **Keyboard:** the button at the left edge opens Android's keyboard (it moves clear of a
-  front camera in the screen). 🆕 The **>_** button above it opens the game's console, with the
+  front camera in the screen). The **>_** button above it opens the game's console, with the
   keyboard to type in it.
 - **Menus:** tap what you want, as on any app (also with a controller connected, unless
-  touch is set to Never). 🆕 Hold and drag to move sliders. Without a controller, the
+  touch is set to Never). Hold and drag to move sliders. Without a controller, the
   launcher's pages have a back button.
-- 🆕 **Layout editor** (Controls → Edit the touch controls): drag a button or the stick to
+- **Layout editor** (Controls → Edit the touch controls): drag a button or the stick to
   move it, pinch it or use − / + to resize it (60% to 200%), and set how visible the controls
-  are (50% to 300%). 🆕 **Hide** any button you don't use (faded buttons in the editor are
+  are (50% to 300%). **Hide** any button you don't use (faded buttons in the editor are
   hidden: pick one and tap **Show**), including the keyboard and console buttons, which can be
   moved too. **Lean left** and **lean right** buttons are there, right of the stick, hidden until you show them (the pair comes together).
+  🆕 Walk, holster and drop are there too, hidden to start with. 🆕 **Duplicate** adds a second
+  one of the picked button (fire on both sides, say), up to four; **Remove** takes a copy away.
   Drag the editor's panel by its title to reach what's under it. Default puts everything back.
 
-![The touch controls' layout editor](docs/screenshots/en-layout.jpg)
+![The touch controls' layout editor, duplicating the fire button](docs/screenshots/en-layout.jpg)
 
 A controller is still the best way to play: aiming with a stick is more precise.
 

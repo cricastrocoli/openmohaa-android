@@ -113,6 +113,8 @@
     <string name="mods_imported">%1$d mod(s) installed. They are used the next time the game starts.</string>
     <string name="mods_none_imported">Nothing was installed. Choose .pk3 or .zip mod files: a .zip must hold .pk3 files or game folders (global, textures, sound, maps…).</string>
     <string name="mods_error">Something went wrong: %1$s</string>
+    <string name="mods_group">%1$s (%2$d files)</string>
+    <string name="mods_zip_unreadable">Android can\'t open this .zip (%1$s). It may use a compression Android doesn\'t read, such as Deflate64. Extract it on a computer and import its .pk3 files, or zip it again with normal compression.</string>
     <string name="hint_toggle">On / off</string>
     <string name="hint_remove">Remove</string>
     <string name="setting_game_desc">The campaign Play starts: Allied Assault, Spearhead or Breakthrough (if installed).</string>
@@ -163,6 +165,9 @@
     <string name="touch_scores">SCORES</string>
     <string name="touch_lean_left">LEAN ◀</string>
     <string name="touch_lean_right">LEAN ▶</string>
+    <string name="touch_walk">WALK</string>
+    <string name="touch_holster">HOLSTER</string>
+    <string name="touch_drop">DROP</string>
     <string name="touch_weapon_slot">WEAPON %d</string>
     <string name="update_available">Version %1$s is out: update</string>
     <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
@@ -218,11 +223,13 @@
     <string name="card_missing_card">Put the card back</string>
     <string name="card_missing_card_sub">The screen updates by itself when the card is back. If it doesn\'t, tap here.</string>
     <string name="layout_open">Edit the touch controls</string>
-    <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are, hide the ones you don\'t use or show more (lean left and right).</string>
+    <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are, hide the ones you don\'t use, show more (lean, walk, holster, drop) or duplicate one.</string>
     <string name="layout_title">Touch controls</string>
-    <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. Faded buttons are hidden (lean left and right, to start with): pick one and tap Show. Drag this panel by its title.</string>
+    <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. Faded buttons are hidden (lean, walk, holster and drop, to start with): pick one and tap Show. Duplicate puts a second one of the picked button anywhere you like. Drag this panel by its title.</string>
     <string name="layout_hide">Hide</string>
     <string name="layout_show">Show</string>
+    <string name="layout_duplicate">Duplicate</string>
+    <string name="layout_remove">Remove</string>
     <string name="layout_size">Size</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">pick a button</string>
@@ -234,11 +241,15 @@
     <string name="setting_buttons_aim_desc">On: a finger that drags from a button turns the view, so one thumb can fire and aim. Off: the buttons are only buttons, for playing with more fingers (claw grip).</string>
     <string name="setting_lean">Lean</string>
     <string name="setting_lean_desc">Hold: you lean while you hold the button, as on a PC. Tap: one press leans, the next stands straight (moving does too). For the touch buttons and the controller (D-pad ← / → by default). In Spearhead and Breakthrough you lean only while standing still.</string>
+    <string name="setting_rumble">Rumble</string>
+    <string name="setting_rumble_desc">The controller rumbles when you fire, get hit or something explodes nearby (with touch controls, the device does). The PC game has no rumble.</string>
+    <string name="rumble_light">Light</string>
+    <string name="rumble_strong">Strong</string>
     <string name="setting_campaign_lean">Lean in the Allied Assault campaign</string>
     <string name="setting_campaign_lean_desc">Allied Assault has no leaning in its campaign, as on a PC; only its multiplayer has it. On, you lean in the campaign too, as in multiplayer. Spearhead and Breakthrough always lean.</string>
     <string name="lean_hold">Hold</string>
     <string name="lean_tap">Tap</string>
     <string name="setting_weapon_buttons">Weapon buttons</string>
-    <string name="setting_weapon_buttons_desc">Adds WEAPON 1 to WEAPON 5 buttons at the top of the screen, to pick a weapon directly (pistol, rifle, submachine gun, machine gun, grenade), like the 1 to 5 keys on a PC.</string>
+    <string name="setting_weapon_buttons_desc">Adds WEAPON 1 to WEAPON 6 buttons at the top of the screen, to pick a weapon directly (pistol, rifle, submachine gun, machine gun, grenade, heavy weapon such as the bazooka), like the 1 to 6 keys on a PC.</string>
     <string name="setting_fixed_stick_desc">On: the touch stick stays in one place (move it in the layout editor). Off: it appears wherever your left thumb lands.</string>
 </resources>

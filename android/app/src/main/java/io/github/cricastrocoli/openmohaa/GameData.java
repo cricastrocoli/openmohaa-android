@@ -445,15 +445,46 @@ public final class GameData {
         return new File(homeDir(c), FOLDERS[game]);
     }
 
+    // A mod made of several .pk3 files (from one .zip) is listed once, as its group file,
+    // "<mod>.modgroup" (".off" too when off), which names its .pk3 files one per line.
+    public static final String GROUP = ".modgroup";
+
     public static List<File> mods(Context c, int game) {
         List<File> r = new ArrayList<>();
         File[] files = modsDir(c, game).listFiles();
         if (files == null) return r;
+        java.util.Set<String> inGroups = new java.util.HashSet<>();
+        for (File f : files) {
+            if (isGroup(f)) {
+                r.add(f);
+                for (String m : groupMembers(f)) inGroups.add(m.toLowerCase());
+            }
+        }
         for (File f : files) {
             String n = f.getName().toLowerCase();
-            if (f.isFile() && (n.endsWith(".pk3") || n.endsWith(".pk3" + OFF))) r.add(f);
+            if (f.isFile() && (n.endsWith(".pk3") || n.endsWith(".pk3" + OFF)) && !inGroups.contains(modName(f).toLowerCase())) {
+                r.add(f);
+            }
         }
         r.sort((a, b) -> modName(a).compareToIgnoreCase(modName(b)));
+        return r;
+    }
+
+    public static boolean isGroup(File f) {
+        String n = f.getName().toLowerCase();
+        return n.endsWith(GROUP) || n.endsWith(GROUP + OFF);
+    }
+
+    // A group's .pk3 file names (as when on).
+    public static List<String> groupMembers(File group) {
+        List<String> r = new ArrayList<>();
+        try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.FileReader(group))) {
+            for (String l; (l = in.readLine()) != null; ) {
+                l = l.trim();
+                if (!l.isEmpty() && !l.contains("/")) r.add(l);
+            }
+        } catch (IOException ignored) {
+        }
         return r;
     }
 
@@ -461,15 +492,43 @@ public final class GameData {
         return !f.getName().endsWith(OFF);
     }
 
+    // The name shown: a group's without its ending ("Kriegs Europa"), a .pk3's as it is.
     public static String modName(File f) {
         String n = f.getName();
-        return modOn(f) ? n : n.substring(0, n.length() - OFF.length());
+        if (!modOn(f)) n = n.substring(0, n.length() - OFF.length());
+        if (n.toLowerCase().endsWith(GROUP)) n = n.substring(0, n.length() - GROUP.length());
+        return n;
     }
 
     public static boolean setModOn(File f, boolean on) {
         if (modOn(f) == on) return true;
-        File to = new File(f.getParentFile(), on ? modName(f) : f.getName() + OFF);
-        return f.renameTo(to);
+        boolean ok = true;
+        if (isGroup(f)) {
+            for (String m : groupMembers(f)) {
+                File from = new File(f.getParentFile(), on ? m + OFF : m);
+                if (from.exists()) ok &= from.renameTo(new File(f.getParentFile(), on ? m : m + OFF));
+            }
+        }
+        String base = modOn(f) ? f.getName() : f.getName().substring(0, f.getName().length() - OFF.length());
+        return f.renameTo(new File(f.getParentFile(), on ? base : base + OFF)) && ok;
+    }
+
+    // Removes a mod: a group's .pk3 files too.
+    public static boolean removeMod(File f) {
+        boolean ok = true;
+        if (isGroup(f)) {
+            for (String m : groupMembers(f)) {
+                File a = new File(f.getParentFile(), m), b = new File(f.getParentFile(), m + OFF);
+                if (a.exists()) ok &= a.delete();
+                if (b.exists()) ok &= b.delete();
+            }
+        }
+        return f.delete() && ok;
+    }
+
+    // How many .pk3 files a group holds (0 for a single .pk3).
+    public static int groupSize(File f) {
+        return isGroup(f) ? groupMembers(f).size() : 0;
     }
 
     // Top-level folders of the game's data: a zip whose files sit under one of these (at its
@@ -743,6 +802,7 @@ public final class GameData {
         if (!pk3s && !loose) return 0;
         int count = 0;
         java.util.Map<Integer, java.util.zip.ZipOutputStream> packs = new java.util.HashMap<>();
+        java.util.Map<Integer, List<String>> pk3Names = new java.util.HashMap<>();
         java.util.Map<Integer, File> parts = new java.util.HashMap<>();
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(cr.openInputStream(u))) {
             for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
@@ -752,7 +812,11 @@ public final class GameData {
                     if (!en.toLowerCase().endsWith(".pk3")) continue;
                     Object[] p = placeInMod(en, game);
                     int g = p != null ? (Integer) p[0] : game;
-                    copy(zin, new File(modsDir(c, g, true), en.substring(en.lastIndexOf('/') + 1)), buf);
+                    String pn = en.substring(en.lastIndexOf('/') + 1);
+                    File off = new File(modsDir(c, g, true), pn + OFF);
+                    if (off.exists()) off.delete();  // a reinstall: the new one, on
+                    copy(zin, new File(modsDir(c, g, true), pn), buf);
+                    pk3Names.computeIfAbsent(g, k -> new ArrayList<>()).add(pn);
                     count++;
                     continue;
                 }
@@ -773,6 +837,17 @@ public final class GameData {
             }
         } finally {
             for (java.util.zip.ZipOutputStream out : packs.values()) out.close();
+        }
+        // Several .pk3 files from one zip are one mod: listed, switched and removed together.
+        for (java.util.Map.Entry<Integer, List<String>> ge : pk3Names.entrySet()) {
+            if (ge.getValue().size() < 2) continue;
+            File dir = modsDir(c, ge.getKey(), true);
+            new File(dir, base + GROUP + OFF).delete();
+            try (java.io.Writer w = new java.io.OutputStreamWriter(new FileOutputStream(new File(dir, base + GROUP)),
+                    java.nio.charset.StandardCharsets.UTF_8)) {
+                for (String n : ge.getValue()) w.write(n + "\n");
+            }
+            count -= ge.getValue().size() - 1;
         }
         for (java.util.Map.Entry<Integer, File> pe : parts.entrySet()) {
             File part = pe.getValue();

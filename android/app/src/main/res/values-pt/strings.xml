@@ -105,6 +105,8 @@
     <string name="mods_imported">%1$d mod(s) instalado(s). Eles valem a partir da próxima vez que o jogo abrir.</string>
     <string name="mods_none_imported">Nada foi instalado. Escolha arquivos .pk3 ou .zip de mods: um .zip precisa conter arquivos .pk3 ou pastas do jogo (global, textures, sound, maps…).</string>
     <string name="mods_error">Algo deu errado: %1$s</string>
+    <string name="mods_group">%1$s (%2$d arquivos)</string>
+    <string name="mods_zip_unreadable">O Android não consegue abrir este .zip (%1$s). Ele pode usar uma compressão que o Android não lê, como Deflate64. Extraia no computador e importe os arquivos .pk3, ou compacte de novo com compressão normal.</string>
     <string name="hint_toggle">Ligar / desligar</string>
     <string name="hint_remove">Remover</string>
     <string name="setting_game_desc">A campanha que o Jogar inicia: Allied Assault, Spearhead ou Breakthrough (se instalados).</string>
@@ -152,6 +154,9 @@
     <string name="touch_scores">PLACAR</string>
     <string name="touch_lean_left">INCLINAR ◀</string>
     <string name="touch_lean_right">INCLINAR ▶</string>
+    <string name="touch_walk">ANDAR</string>
+    <string name="touch_holster">GUARDAR</string>
+    <string name="touch_drop">SOLTAR</string>
     <string name="touch_weapon_slot">ARMA %d</string>
     <string name="update_available">Nova versão %1$s disponível: atualizar</string>
     <string name="update_downloading">Baixando a versão %1$s… %2$d%%</string>
@@ -207,11 +212,13 @@
     <string name="card_missing_card">Coloque o cartão de volta</string>
     <string name="card_missing_card_sub">A tela atualiza sozinha quando o cartão voltar. Se não atualizar, toque aqui.</string>
     <string name="layout_open">Editar os controles de toque</string>
-    <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem, oculte os que não usa ou mostre outros (inclinar para os lados).</string>
+    <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem, oculte os que não usa, mostre outros (inclinar, andar, guardar, soltar) ou duplique um.</string>
     <string name="layout_title">Controles de toque</string>
-    <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. Botões apagados estão ocultos (para começar, os de inclinar): escolha um e toque em Mostrar. Arraste este painel pelo título.</string>
+    <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. Botões apagados estão ocultos (para começar, os de inclinar, andar, guardar e soltar): escolha um e toque em Mostrar. Duplicar cria mais um do botão escolhido, para pôr onde quiser. Arraste este painel pelo título.</string>
     <string name="layout_hide">Ocultar</string>
     <string name="layout_show">Mostrar</string>
+    <string name="layout_duplicate">Duplicar</string>
+    <string name="layout_remove">Remover</string>
     <string name="layout_size">Tamanho</string>
     <string name="layout_size_value">%1$d%%</string>
     <string name="layout_pick">escolha um botão</string>
@@ -223,11 +230,15 @@
     <string name="setting_buttons_aim_desc">Ligado: o dedo que arrasta a partir de um botão gira a visão, para atirar e mirar com o mesmo polegar. Desligado: os botões são só botões, para jogar com mais dedos (pegada em garra).</string>
     <string name="setting_lean">Inclinar</string>
     <string name="setting_lean_desc">Segurar: você inclina enquanto segura o botão, como no PC. Tocar: um toque inclina, o próximo volta (andar também volta). Vale para os botões de toque e para o controle (direcional ← / → no padrão). No Spearhead e no Breakthrough, só inclina com você parado.</string>
+    <string name="setting_rumble">Vibração</string>
+    <string name="setting_rumble_desc">O controle vibra quando você atira, leva um tiro ou algo explode perto (com os controles de toque, o aparelho vibra). O jogo de PC não tem vibração.</string>
+    <string name="rumble_light">Fraca</string>
+    <string name="rumble_strong">Forte</string>
     <string name="setting_campaign_lean">Inclinar na campanha do Allied Assault</string>
     <string name="setting_campaign_lean_desc">O Allied Assault não tem inclinação na campanha, como no PC; só no multiplayer. Ligado, você inclina na campanha também, como no multiplayer. O Spearhead e o Breakthrough sempre inclinam.</string>
     <string name="lean_hold">Segurar</string>
     <string name="lean_tap">Tocar</string>
     <string name="setting_weapon_buttons">Botões das armas</string>
-    <string name="setting_weapon_buttons_desc">Coloca os botões ARMA 1 a ARMA 5 no alto da tela, para escolher a arma direto (pistola, fuzil, submetralhadora, metralhadora, granada), como as teclas 1 a 5 do PC.</string>
+    <string name="setting_weapon_buttons_desc">Coloca os botões ARMA 1 a ARMA 6 no alto da tela, para escolher a arma direto (pistola, fuzil, submetralhadora, metralhadora, granada, arma pesada como a bazuca), como as teclas 1 a 6 do PC.</string>
     <string name="setting_fixed_stick_desc">Ligado: o analógico de toque fica sempre no mesmo lugar (mude-o no editor de layout). Desligado: ele aparece onde o polegar esquerdo encostar.</string>
 </resources>

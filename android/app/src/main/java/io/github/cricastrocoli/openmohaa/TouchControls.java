@@ -30,12 +30,18 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     // Actions, as numbered in android_input.cpp.
     private static final int JUMP = 0, USE = 1, RELOAD = 2, ITEM = 3, NEXTWEAPON = 5, ALTFIRE = 6,
-            FIRE = 7, CROUCH = 8, LEANLEFT = 12, LEANRIGHT = 13, MENU = 14, SCORES = 15;
+            FIRE = 7, CROUCH = 8, WALK = 9, HOLSTER = 11, LEANLEFT = 12, LEANRIGHT = 13, MENU = 14,
+            SCORES = 15;
+    // Buttons that run a game command instead of an action (the numbers only name them in the
+    // saved layout): drop the weapon (multiplayer).
+    private static final int DROP = 16;
     // The weapon slot buttons run a command instead of an action; these numbers only name them
     // in the saved layout.
     private static final int SLOT = 100;
     private static final String[] SLOT_COMMANDS = {"useweaponclass pistol", "useweaponclass rifle",
-            "useweaponclass smg", "useweaponclass mg", "useweaponclass grenade"};
+            "useweaponclass smg", "useweaponclass mg", "useweaponclass grenade", "useweaponclass heavy"};
+    // Copies of a button (the editor's Duplicate): saved as COPY * n + the button's id.
+    private static final int COPY = 1000;
 
     private static native void nativeMove(float x, float y);
     // The game's picture across the view (pixels): all of it unless the 4:3 option centres it.
@@ -91,7 +97,9 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         final int action, label;
         final float fromRight, fromBottom, radius;
         float top = Float.NaN;  // a button in the row at the top: its place from the centre (dp)
-        int slot = -1;          // a weapon slot button (0-4): runs SLOT_COMMANDS[slot]
+        int slot = -1;          // a weapon slot button (0-5): runs SLOT_COMMANDS[slot]
+        String command;         // a button that runs this game command on a tap
+        int id;                 // its id in the saved layout: action, or COPY * n + action
         boolean fromLeft;       // placed from the left edge (fromRight is then from the left)
         boolean hiddenByDefault, hidden;  // hidden: the player's (the editor), or by default
         boolean twoLines;       // its label: a word above and a short sign below
@@ -112,6 +120,19 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             this.fromBottom = fromBottom;
             this.radius = radius;
             this.holds = holds;
+            this.id = action;
+        }
+
+        // A copy of this button, the player's n-th (the editor's Duplicate).
+        Button copy(int n) {
+            Button b = new Button(action, label, fromRight, fromBottom, radius, holds);
+            b.id = COPY * n + action;
+            b.slot = slot;
+            b.command = command;
+            b.fromLeft = fromLeft;
+            b.twoLines = twoLines;
+            b.scale = scale;
+            return b;
         }
     }
 
@@ -119,7 +140,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // the lower right, where the thumb turns the view, has nothing to press by accident; fire
     // larger, at the thumb's height. Item and weapon at the top, kept apart and inside screens
     // down to 430 dp tall (shorter ones scale everything down, see unit).
-    private final Button[] buttons = {
+    private final java.util.List<Button> buttons = new java.util.ArrayList<>(java.util.Arrays.asList(
             new Button(FIRE, R.string.touch_fire, 82, 210, 53, true),
             new Button(ALTFIRE, R.string.touch_altfire, 197, 272, 29, true),
             // Jump acts at once, so only its own circle counts (no margin around it). No
@@ -132,11 +153,29 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             new Button(ITEM, R.string.touch_item, 145, 392, 26, false),
             new Button(MENU, R.string.touch_menu, -1, -1, 26, false),  // top centre
             new Button(SCORES, R.string.touch_scores, -1, -1, 24, true),  // the top row, held
-            slot(0), slot(1), slot(2), slot(3), slot(4),  // optional, the top row
+            slot(0), slot(1), slot(2), slot(3), slot(4), slot(5),  // optional, the top row
             // Lean left / right: hidden until the player shows them in the editor; side by side
             // right of the stick (clear of the editor's panel), held.
             lean(LEANLEFT, R.string.touch_lean_left, 232), lean(LEANRIGHT, R.string.touch_lean_right, 290),
-    };
+            // Walk (a toggle, as on the controller), holster and drop the weapon: hidden until the
+            // player shows them, in the lean buttons' row (clear of the editor's panel).
+            extra(WALK, R.string.touch_walk, 348), extra(HOLSTER, R.string.touch_holster, 406),
+            command(extra(DROP, R.string.touch_drop, 464), "weapdrop")
+    ));
+    // The buttons as designed (copies left out), for the editor's Default.
+    private final int designed = buttons.size();
+
+    private static Button extra(int action, int label, float fromLeft) {
+        Button b = new Button(action, label, fromLeft, 50, 24, false);
+        b.fromLeft = true;
+        b.hiddenByDefault = b.hidden = true;
+        return b;
+    }
+
+    private static Button command(Button b, String command) {
+        b.command = command;
+        return b;
+    }
 
     private static Button lean(int action, int label, float fromLeft) {
         Button b = new Button(action, label, fromLeft, 50, 24, true);
@@ -157,9 +196,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // the weapon buttons, those in the middle and the menu and scores buttons at each end.
     private void topRow() {
         for (Button b : buttons) {
-            if (b.action == MENU) b.top = weaponButtons ? -172 : 0;
-            else if (b.action == SCORES) b.top = weaponButtons ? 172 : 62;
-            else if (b.slot >= 0) b.top = (b.slot - 2) * 56;
+            if (b.id != b.action) continue;  // a copy sits where the player put it
+            if (b.action == MENU) b.top = weaponButtons ? -200 : 0;
+            else if (b.action == SCORES) b.top = weaponButtons ? 200 : 62;
+            else if (b.slot >= 0) b.top = (b.slot - 2.5f) * 56;
         }
     }
 
@@ -219,10 +259,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // The buttons, the stick and the keyboard and console buttons: what the editor moves and
     // the layout keeps.
     private Button[] editable() {
-        Button[] all = java.util.Arrays.copyOf(buttons, buttons.length + 3);
-        all[buttons.length] = stickHome;
-        all[buttons.length + 1] = kbHome;
-        all[buttons.length + 2] = cbHome;
+        Button[] all = buttons.toArray(new Button[buttons.size() + 3]);
+        all[buttons.size()] = stickHome;
+        all[buttons.size() + 1] = kbHome;
+        all[buttons.size() + 2] = cbHome;
         return all;
     }
 
@@ -265,6 +305,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     // ---- Layout (the editor) ---------------------------------------------------------------
 
     private void applyLayout(String s) {
+        while (buttons.size() > designed) buttons.remove(buttons.size() - 1);
         for (Button b : editable()) { b.fx = b.fy = -1; b.scale = 1; b.hidden = b.hiddenByDefault; }
         if (s == null || s.isEmpty()) return;
         for (String e : s.split(";")) {
@@ -272,8 +313,16 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                 int c = e.indexOf(':');
                 int action = Integer.parseInt(e.substring(0, c));
                 String[] v = e.substring(c + 1).split(",");
+                if (action >= COPY) {  // a copy: made from its button
+                    Button from = null;
+                    for (int i = 0; i < designed; i++) if (buttons.get(i).id == action % COPY) from = buttons.get(i);
+                    if (from == null || find(action) != null) continue;
+                    Button b = from.copy(action / COPY);
+                    b.hidden = b.hiddenByDefault = false;
+                    buttons.add(b);
+                }
                 for (Button b : editable()) {
-                    if (b.action != action) continue;
+                    if (b.id != action) continue;
                     b.fx = clamp01(Float.parseFloat(v[0]));
                     b.fy = clamp01(Float.parseFloat(v[1]));
                     b.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Float.parseFloat(v[2])));
@@ -294,11 +343,11 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     String layout() {
         StringBuilder sb = new StringBuilder();
         for (Button b : editable()) {
-            if (b.fx < 0 && b.scale == 1 && b.hidden == b.hiddenByDefault) continue;
+            if (b.fx < 0 && b.scale == 1 && b.hidden == b.hiddenByDefault && b.id < COPY) continue;
             if (b.fx < 0) { b.fx = b.x / getWidth(); b.fy = b.y / getHeight(); }
             if (sb.length() > 0) sb.append(';');
             // place, size, and shown (1) or hidden (0)
-            sb.append(b.action).append(':')
+            sb.append(b.id).append(':')
                     .append(String.format(java.util.Locale.ROOT, "%.4f,%.4f,%.3f,%d", b.fx, b.fy, b.scale, b.hidden ? 0 : 1));
         }
         return sb.toString();
@@ -325,8 +374,48 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     boolean selectedHidden() { return selected != null && selected.hidden; }
 
+    private Button find(int id) {
+        for (Button b : buttons) if (b.id == id) return b;
+        return null;
+    }
+
+    // A copy, made with Duplicate: it is removed instead of hidden.
+    boolean selectedIsCopy() { return selected != null && selected.id >= COPY; }
+
+    // Duplicate: any button (not the stick, the keyboard or the console), up to 4 copies each.
+    boolean selectedCopyable() {
+        return selected != null && buttons.contains(selected) && freeCopy(selected.action) > 0;
+    }
+
+    private int freeCopy(int action) {
+        for (int n = 1; n <= 4; n++) if (find(COPY * n + action) == null) return n;
+        return 0;
+    }
+
+    void duplicateSelected() {
+        if (!selectedCopyable()) return;
+        Button from = selected;
+        Button b = from.copy(freeCopy(from.action));
+        b.r = from.r;
+        // Beside the original, towards the middle of the screen, where there is room.
+        float off = from.r * 2.4f * (from.x > getWidth() / 2f ? -1 : 1);
+        b.x = Math.max(b.r, Math.min(getWidth() - b.r, from.x + off));
+        b.y = from.y;
+        b.fx = b.x / getWidth();
+        b.fy = b.y / getHeight();
+        buttons.add(b);
+        selected = b;
+        invalidate();
+    }
+
     void toggleSelectedHidden() {
         if (!selectedHideable()) return;
+        if (selectedIsCopy()) {
+            buttons.remove(selected);
+            selected = null;
+            invalidate();
+            return;
+        }
         selected.hidden = !selected.hidden;
         // The two lean buttons come and go together: one side alone is no use.
         if (selected.action == LEANLEFT || selected.action == LEANRIGHT) {
@@ -465,7 +554,21 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
 
     // ---- Touch -----------------------------------------------------------------------------
 
+    // Held actions, counted: a copy of a button and the button itself both held keep the action
+    // down until the last lets go.
+    private final int[] heldCount = new int[32];
+
+    private void hold(int action, boolean down) {
+        if (action < 0 || action >= heldCount.length) return;
+        if (down) {
+            if (heldCount[action]++ == 0) nativeAction(action, true);
+        } else if (heldCount[action] > 0 && --heldCount[action] == 0) {
+            nativeAction(action, false);
+        }
+    }
+
     private void releaseAll() {
+        java.util.Arrays.fill(heldCount, 0);
         fingers.clear();
         lastPos.clear();
         startPos.clear();
@@ -580,7 +683,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             hit.pressed = true;
             if (hit.holds) {
                 hit.pressedAt = android.os.SystemClock.uptimeMillis();
-                nativeAction(hit.action, true);
+                hold(hit.action, true);
             }
         } else if (!stickHeld && (fixedStick ? onFixedStick(x, y) : x < getWidth() * 0.42f)) {
             fingers.put(id, STICK);
@@ -690,15 +793,17 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     long left = b.pressedAt + TAP_HOLD_MS - android.os.SystemClock.uptimeMillis();
                     if (left > 0) {
                         handler.postDelayed(() -> {
-                            if (fingers.indexOfValue(b) < 0) nativeAction(b.action, false);
+                            hold(b.action, false);
                         }, left);
                     } else {
-                        nativeAction(b.action, false);
+                        hold(b.action, false);
                     }
                 } else if (!wasPressed) {
                     // Let go off the button (buttons that don't aim): nothing.
                 } else if (b.slot >= 0) {
                     nativeCommand(SLOT_COMMANDS[b.slot]);
+                } else if (b.command != null) {
+                    nativeCommand(b.command);
                 } else if (b.action == USE) {
                     // Use is held by the game: pressed for a moment, long enough for the game
                     // to see it (a single frame isn't always: a door could be missed).

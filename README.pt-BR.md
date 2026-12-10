@@ -13,20 +13,27 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.2.
+🆕 marca o que é novo na 2.3.
 
-- 🆕 **Controles de toque do seu jeito**: mude cada botão de lugar e de tamanho, e o quanto
+- 🆕 **Vibração**: o controle vibra quando você atira, leva um tiro ou algo explode perto (com
+  os controles de toque, o aparelho vibra). Fraca, forte ou desligada.
+- 🆕 **Mais botões de toque**: andar, guardar e soltar a arma, e ARMA 6 (armas pesadas, como a
+  bazuca); e **Duplicar** no editor de layout, para ter um segundo botão de atirar do outro
+  lado, por exemplo.
+- 🆕 **Mods feitos de vários .pk3**, vindos de um .zip, são um mod só: ligam, desligam e são
+  removidos juntos.
+- **Controles de toque do seu jeito**: mude cada botão de lugar e de tamanho, e o quanto
   eles aparecem, num editor de layout. Um novo layout padrão deixa o canto inferior direito
   livre para girar a visão, e o analógico fica sempre no mesmo lugar (2.2.1; dá para ele
   seguir o polegar, se preferir).
-- 🆕 **Mais botões de toque** (2.2.2): ARMA 1 a 5 para escolher a arma direto (opcional),
+- **Mais botões de toque** (2.2.2): ARMA 1 a 5 para escolher a arma direto (opcional),
   placar e console. Os botões também podem ser só botões, para jogar com mais dedos.
   2.2.3: oculte os botões que não usa, incline para os lados e mude qualquer botão de lugar.
-- 🆕 **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
+- **Brilho** com prévia ao vivo, numa cena dos seus próprios saves. As fases escuras agora
   clareiam de verdade: as sombras também, não só as texturas.
-- 🆕 **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
-- 🆕 **Controles deslizantes nos menus do jogo** funcionam por toque: segure e arraste.
-- 🆕 A **aceleração da mira por toque** pode ser desligada.
+- **Cartão de memória**: mova o jogo para o cartão SD, e de volta.
+- **Controles deslizantes nos menus do jogo** funcionam por toque: segure e arraste.
+- A **aceleração da mira por toque** pode ser desligada.
 - **Arquivos do jogo ao seu alcance**: os arquivos do app aparecem como "OpenMoHAA" no app
   Arquivos do Android, e dá para movê-los para uma pasta OpenMoHAA no armazenamento interno,
   onde qualquer gerenciador de arquivos alcança (do Android 11 em diante, Android/data fica
@@ -103,7 +110,7 @@ Tudo abaixo foi feito para esta versão Android:
 - Português (Brasil) e inglês, conforme o idioma do aparelho.
 - Créditos na abertura do jogo.
 - Atualização pelo próprio app (a partir da 1.2.1): quando sai uma versão nova, a tela
-  inicial avisa; um toque mostra 🆕 as novidades dela, e **Atualizar** baixa a atualização e
+  inicial avisa; um toque mostra as novidades dela, e **Atualizar** baixa a atualização e
   o Android pede para confirmar (na primeira vez, também para autorizar o app a instalar
   atualizações). Jogo, saves e configurações continuam.
   Ele consulta a página de versões deste projeto no GitHub no máximo uma vez por dia; nada
@@ -123,7 +130,7 @@ Tudo abaixo foi feito para esta versão Android:
   parou.
 - **Importar saves** de um PC ou de outro aparelho: os arquivos `.sav` (com os `.ssv` e
   `.tga`), ou um `.zip` da pasta `save`. As pastas `main`, `mainta` ou `maintt` do zip mandam
-  cada save para o jogo certo. 🆕 Os saves deste aparelho nunca são substituídos: um que já
+  cada save para o jogo certo. Os saves deste aparelho nunca são substituídos: um que já
   está aqui é pulado, e um cujo nome já existe aqui (cada aparelho numera os saves do mesmo
   jeito) entra com o próximo número livre.
 - **Exportar saves**: os saves de todas as campanhas num `.zip`, salvo onde você escolher.
@@ -133,7 +140,7 @@ Tudo abaixo foi feito para esta versão Android:
   - `OpenMoHAA` no armazenamento interno, onde qualquer gerenciador de arquivos alcança e eles
     ficam mesmo se o app for desinstalado. A mudança pede o acesso a todos os arquivos (o app
     só usa a pasta OpenMoHAA dele).
-  - 🆕 o **cartão de memória** (a pasta do app nele; sem permissão nenhuma). O app confere
+  - o **cartão de memória** (a pasta do app nele; sem permissão nenhuma). O app confere
     antes se há espaço. Se o cartão for retirado, o launcher avisa, em vez de oferecer
     importar o jogo de novo, e volta a usar o cartão assim que ele for recolocado.
 
@@ -155,7 +162,7 @@ Tudo abaixo foi feito para esta versão Android:
 | Resolução | Nativa, ou 900, 720 ou 540 linhas (a largura segue o formato da tela) |
 | Proporção da imagem | Widescreen, **menus em 4:3**, 4:3 (telas 4:3 começam em 4:3) |
 | Qualidade gráfica | Personalizado (menus do jogo), baixo, médio, **alto**, muito alto |
-| 🆕 Brilho | 80% a 200% (**100%**), com prévia |
+| Brilho | 80% a 200% (**100%**), com prévia |
 | Taxa de quadros | 30, **60** (padrão), 90, **120**, sem limite |
 | Tamanho do HUD | 100%, **125%** (padrão), 150% |
 | Filtro de scanlines | **Desligado**, leve, médio, forte |
@@ -173,7 +180,7 @@ Tudo abaixo foi feito para esta versão Android:
   sombras, os efeitos, as marcas de tiro e a fumaça. Uma instalação nova começa no Alto (o
   padrão do jogo); se você já jogava, o Personalizado mantém o que você ajustou nos menus do
   jogo.
-- 🆕 O **Brilho** tem uma página própria: uma cena dos seus saves (o jogo guarda uma imagem
+- O **Brilho** tem uma página própria: uma cena dos seus saves (o jogo guarda uma imagem
   junto com cada save; a mais escura vem primeiro) clareia ou escurece conforme você desliza,
   do jeito que o jogo vai ficar. Toque na imagem ou use LB / RB para trocar de cena. No
   Android, o jogo só clareava as texturas, e as sombras continuavam pretas; agora a
@@ -216,12 +223,17 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 | Botão Voltar do Android | Menu |
 
 Agachar e andar devagar funcionam como **liga/desliga** em vez de segurar, que é mais
-confortável num portátil. 🆕 **Inclinar** é segurando, como no PC; a opção **Inclinar**, na
+confortável num portátil. **Inclinar** é segurando, como no PC; a opção **Inclinar**, na
 página Controles, faz funcionar como liga/desliga também (um toque inclina, o próximo, ou
 andar, volta), no controle e nos botões de toque. O Allied Assault não tem inclinação na
 campanha, como no PC (só no multiplayer); ligue **Inclinar na campanha do Allied Assault**, na
 página Controles, para inclinar lá também. No Spearhead e no Breakthrough, só inclina com você
 parado.
+
+🆕 **Vibração** (página Controles): **Fraca** (padrão), **Forte** ou **Desligada**. O controle vibra
+quando você atira (foguetes mais forte, metralhadoras de leve), leva um tiro (mais, quanto mais
+forte o tiro) ou algo explode perto. Com os controles de toque, o aparelho vibra no lugar. O
+jogo de PC não tem vibração.
 
 Nos menus do jogo, o analógico move o ponteiro, **A** clica, **B** / **Start** voltam e o
 direcional funciona como as setas. Depois de carregar uma fase, o ponteiro já aparece sobre o
@@ -235,7 +247,10 @@ botão **Continuar**.
   arquivos soltos do mod (`global/`, `textures/`, `sound/`…). Zips organizados como
   `MeuMod/main/…` também funcionam: o launcher arruma as pastas sozinho, e a parte de cada
   expansão (`mainta/`, `maintt/`) vai para o jogo certo.
-- Ligue e desligue cada mod (A) ou remova (Y).
+- Ligue e desligue cada mod (A) ou remova (Y). 🆕 Um mod feito de vários `.pk3`, importado de
+  um `.zip`, aparece uma vez só e liga, desliga e é removido inteiro.
+- 🆕 Um `.zip` que o Android não abre (alguns usam a compressão Deflate64) mostra uma mensagem
+  dizendo isso: extraia no computador e importe os arquivos `.pk3`.
 - Os mods são carregados por cima dos arquivos do jogo, em ordem alfabética.
 
 **Tradução para o português:** a tradução da comunidade feita por **Jenner e MaxFox
@@ -246,10 +261,10 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 
 ### Correções no jogo
 
-- 🆕 O brilho também clareia a iluminação das fases (antes as sombras continuavam pretas).
-- 🆕 Apertar próxima ou anterior arma de novo durante uma troca de arma vai uma arma adiante,
+- O brilho também clareia a iluminação das fases (antes as sombras continuavam pretas).
+- Apertar próxima ou anterior arma de novo durante uma troca de arma vai uma arma adiante,
   em vez de escolher a mesma outra vez (na campanha e em servidores com este port).
-- 🆕 Os controles deslizantes dos menus do jogo podem ser arrastados por toque.
+- Os controles deslizantes dos menus do jogo podem ser arrastados por toque.
 - A arma na mão é desenhada a partir de mais perto do olho que o resto do cenário, então
   mods que a deixam colada na câmera (iron sight) não a mostram mais cortada.
 - Jogo online: o navegador de servidores não fecha mais o jogo e volta a listar servidores.
@@ -262,43 +277,47 @@ dentro dele num `.zip` e importe esse `.zip` na página **Mods**.
 
 ## Controles por toque
 
-![Controles por toque numa missão, com o layout padrão](docs/screenshots/touch.jpg)
+![Controles por toque numa missão, com os botões das armas e os opcionais à mostra](docs/screenshots/touch.jpg)
 
 Para jogar no celular sem controle. No modo padrão (**Automático**) os controles na tela só
 aparecem enquanto não há controle conectado: conecte ou pareie um, mesmo no meio da partida, e
 eles somem. Dá para mudar na página **Controles**: Automático, **Sempre** ou **Nunca** (a tela
 ignora toques, então um toque sem querer não faz nada).
 
-- **Andar:** 🆕 um analógico fixo no canto inferior esquerdo (mude o lugar e o tamanho no
+- **Andar:** um analógico fixo no canto inferior esquerdo (mude o lugar e o tamanho no
   editor de layout). Com o **Analógico fixo** desligado (página Controles), ele aparece onde o
   polegar encostar, na parte esquerda da tela.
-- **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões (🆕 com
+- **Mirar:** arraste em qualquer ponto da parte direita, inclusive a partir dos botões (com
   **Botões também miram** desligado, na página Controles, os botões são só botões: para a
   pegada em garra).
-  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa (🆕 a
+  Arrastos lentos são precisos; movimentos rápidos giram mais, para virar depressa (a
   opção **Aceleração da mira por toque**, na página Controles, desliga isso). Com a **mira por
   giroscópio**, girar o celular faz o ajuste fino.
 - **Botões:** atirar e mira (segurar), recarregar, pular, agachar, usar, arma (que também
-  escolhe a granada), item, menu e 🆕 placar (segurar, como o Tab no PC). Atirar, mira e pular
+  escolhe a granada), item, menu e placar (segurar, como o Tab no PC). Atirar, mira e pular
   agem assim que tocados; os outros agem num toque, e um arrasto que começa neles gira a
-  visão. 🆕 No padrão, eles ficam na lateral direita, deixando o canto inferior direito livre
-  para girar a visão. 🆕 Toques rápidos seguidos contam todos, então o botão de arma passa
-  por várias armas.
-- 🆕 **Botões das armas** (opcionais, página Controles): ARMA 1 a ARMA 5, no alto, escolhem
-  direto a pistola, o fuzil, a submetralhadora, a metralhadora ou a granada, como as teclas 1
-  a 5 do PC.
+  visão. No padrão, eles ficam na lateral direita, deixando o canto inferior direito livre
+  para girar a visão. Toques rápidos seguidos contam todos, então o botão de arma passa
+  por várias armas. 🆕 Opcionais (mostre no editor de layout): **andar** (liga/desliga, como o
+  R3 no controle), **guardar** a arma (para as missões em que você mostra seus documentos) e
+  **soltar** a arma (multiplayer).
+- **Botões das armas** (opcionais, página Controles): ARMA 1 a 🆕 ARMA 6, no alto, escolhem
+  direto a pistola, o fuzil, a submetralhadora, a metralhadora, a granada ou a arma pesada
+  (bazuca), como as teclas 1 a 6 do PC.
 - **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
-  frontal, se ela estiver na tela). 🆕 O botão **>_** acima dele abre o console do jogo, com o
+  frontal, se ela estiver na tela). O botão **>_** acima dele abre o console do jogo, com o
   teclado para digitar.
 - **Menus:** toque no que quiser, como em qualquer app (também com controle conectado, a menos
-  que o toque esteja em Nunca). 🆕 Segure e arraste para mover controles deslizantes. Sem
+  que o toque esteja em Nunca). Segure e arraste para mover controles deslizantes. Sem
   controle, as páginas do launcher têm um botão de voltar.
-- 🆕 **Editor de layout** (Controles → Editar os controles de toque): arraste um botão ou o
+- **Editor de layout** (Controles → Editar os controles de toque): arraste um botão ou o
   analógico para mudá-lo de lugar, faça pinça nele ou use − / + para mudar o tamanho (60% a 200%), e ajuste o
-  quanto os controles aparecem (50% a 300%). 🆕 **Oculte** qualquer botão que você não usa
+  quanto os controles aparecem (50% a 300%). **Oculte** qualquer botão que você não usa
   (no editor, botões apagados estão ocultos: escolha um e toque em **Mostrar**), inclusive os
   de teclado e de console, que também podem mudar de lugar. Os botões de **inclinar para a
-  esquerda** e **para a direita** estão lá, à direita do analógico, ocultos até você mostrá-los (os dois aparecem juntos). Arraste o painel do
+  esquerda** e **para a direita** estão lá, à direita do analógico, ocultos até você mostrá-los (os dois aparecem juntos). 🆕 Andar,
+  guardar e soltar também, ocultos no começo. 🆕 **Duplicar** cria mais um do botão escolhido
+  (atirar dos dois lados, por exemplo), até quatro; **Remover** tira uma cópia. Arraste o painel do
   editor pelo título para alcançar o que está embaixo dele. Padrão volta tudo ao original.
 
 ![O editor de layout dos controles de toque](docs/screenshots/pt-layout.jpg)

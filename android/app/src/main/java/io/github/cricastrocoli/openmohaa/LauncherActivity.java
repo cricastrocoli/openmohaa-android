@@ -815,6 +815,13 @@ public class LauncherActivity extends Activity {
             public String label() { return getString(prefs.campaignLean() ? R.string.on : R.string.off); }
             public void change(int s) { prefs.setCampaignLean(!prefs.campaignLean()); }
         });
+        option(list, R.string.setting_rumble, R.string.setting_rumble_desc, new Choice() {
+            public String label() {
+                int r = prefs.rumble();
+                return getString(r == 0 ? R.string.off : r == 1 ? R.string.rumble_light : R.string.rumble_strong);
+            }
+            public void change(int s) { prefs.setRumble(((prefs.rumble() + s) % 3 + 3) % 3); }
+        });
         // The layout editor: where the touch buttons sit, their sizes and how visible they are.
         LinearLayout layoutRow = row();
         layoutRow.setPadding(dp(18), dp(12), dp(18), dp(12));
@@ -900,7 +907,7 @@ public class LauncherActivity extends Activity {
         // Rebuild so a swapped action shows its new button too; keep the focus on the row.
         showPage(Page.CONTROLS);
         ViewGroup list = (ViewGroup) ((ScrollView) pageHolder.getChildAt(0)).getChildAt(0);
-        View row = list.getChildAt(10 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, lean, campaign lean, layout editor, then the actions
+        View row = list.getChildAt(11 + action);  // title, description, touch controls, touch aim acceleration, fixed stick, buttons aim, weapon buttons, lean, campaign lean, rumble, layout editor, then the actions
         if (row != null) row.requestFocus();
     }
 
@@ -1386,7 +1393,9 @@ public class LauncherActivity extends Activity {
             LinearLayout r = row();
             r.setPadding(dp(18), dp(10), dp(18), dp(10));
             r.setTag(f);
-            TextView n = text(GameData.modName(f), 16, INK, false);
+            int parts = GameData.groupSize(f);
+            TextView n = text(parts > 0 ? getString(R.string.mods_group, GameData.modName(f), parts)
+                    : GameData.modName(f), 16, INK, false);
             r.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             boolean on = GameData.modOn(f);
             TextView state = text(getString(on ? R.string.on : R.string.off), 16, on ? OK : INK_DIM, true);
@@ -1436,7 +1445,7 @@ public class LauncherActivity extends Activity {
                 .setTitle(R.string.mods_remove_title)
                 .setMessage(getString(R.string.mods_remove_message, GameData.modName(f)))
                 .setPositiveButton(R.string.mods_remove, (d, w) -> {
-                    if (!f.delete()) modsStatus = getString(R.string.mods_error, f.getName());
+                    if (!GameData.removeMod(f)) modsStatus = getString(R.string.mods_error, f.getName());
                     showPage(Page.MODS);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1464,6 +1473,8 @@ public class LauncherActivity extends Activity {
             try {
                 int n = GameData.importMods(this, uris, game);
                 msg = n < 0 ? getString(R.string.mods_none_imported) : getString(R.string.mods_imported, n);
+            } catch (java.util.zip.ZipException e) {
+                msg = getString(R.string.mods_zip_unreadable, e.getMessage() != null ? e.getMessage() : "zip");
             } catch (Exception e) {
                 msg = getString(R.string.mods_error, e.getMessage() != null ? e.getMessage() : e.toString());
             }

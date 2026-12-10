@@ -62,7 +62,7 @@ static void loadButtonMap(void);
 static cvar_t *aaOn, *aaSlow, *aaTrack, *aaNudge, *aaTarget, *gametype, *aaFull, *aaMax;
 static cvar_t *aaVSlow, *aaVFull, *aaVMax, *aaVTrack, *aaVPull, *aaVMargin;
 static cvar_t *aimScale, *aimYaw, *aimPitch, *aimDead, *aimOuter, *aimCurve, *rampDelay, *rampTime, *rampBoost,
-              *aimInvert, *moveDead, *cursorSpeed, *touchAim, *leanToggle;
+              *aimInvert, *moveDead, *cursorSpeed, *touchAim, *leanToggle, *rumbleLevel;
 
 static void registerCvars(void) {
     if (aimYaw) {
@@ -99,6 +99,107 @@ static void registerCvars(void) {
     cursorSpeed = Cvar_Get("rp_cursor_speed", "1400", CVAR_ARCHIVE);
     touchAim    = Cvar_Get("rp_touch_aim", "0.20", CVAR_ARCHIVE);
     leanToggle  = Cvar_Get("rp_lean_toggle", "0", 0);  // the launcher's: lean on a press, off on the next
+    rumbleLevel = Cvar_Get("rp_rumble", "1", 0);  // the launcher's: 0 off, 1 light, 2 strong
+}
+
+// ---- Rumble ----------------------------------------------------------------------------------
+//
+// The PC game has none: this reads the player's state the game sends (health, the weapon's
+// clip, the view's shake) and rumbles the controller, or the device itself without one (touch).
+// One effect at a time (each call replaces the last): a weaker one waits for a stronger to end.
+// SDL on Android rumbles a controller only through its haptic devices: one per input device
+// with a vibrator (named as the device) and the device's own vibrator ("VIBRATOR_SERVICE").
+static SDL_Haptic* haptic;          // the one in use: the controller's, else the device's
+static SDL_GameController* hapticFor;  // the controller it was picked for (NULL: touch)
+static bool hapticPicked;
+static Uint32 rumbleEnd;           // when the current effect ends (SDL ticks)
+static float rumbleNow;            // its strength
+
+static void pickHaptic(void) {
+    if (hapticPicked && hapticFor == pad) return;
+    if (haptic) SDL_HapticClose(haptic);
+    haptic = NULL;
+    hapticPicked = true;
+    hapticFor = pad;
+    if (!SDL_WasInit(SDL_INIT_HAPTIC) && SDL_InitSubSystem(SDL_INIT_HAPTIC) != 0) return;
+    // A controller's own motors (matched by name), or, with touch only, the device's. A
+    // controller without motors rumbles nothing: no buzzing of a phone held elsewhere.
+    const char* want = pad ? SDL_GameControllerName(pad) : "VIBRATOR_SERVICE";
+    for (int i = 0; want && i < SDL_NumHaptics() && !haptic; i++) {
+        const char* n = SDL_HapticName(i);
+        if (!n || strcmp(n, want) != 0) continue;
+        SDL_Haptic* h = SDL_HapticOpen(i);
+        if (!h) continue;
+        if (SDL_HapticRumbleSupported(h) && SDL_HapticRumbleInit(h) == 0) haptic = h;
+        else SDL_HapticClose(h);
+    }
+    Com_Printf("Rumble: %s\n", haptic ? want : "none");
+}
+
+static void rumble(float low, float high, int ms) {
+    if (!rumbleLevel || rumbleLevel->integer <= 0) return;
+    // Light and strong differ in length as much as in strength: a handheld's small motor
+    // makes short pulses of different strengths feel much the same.
+    bool strong = rumbleLevel->integer >= 2;
+    float strength = fminf(1.0f, fmaxf(low, high) * (strong ? 1.25f : 0.4f));
+    if (strong) strength = fmaxf(strength, 0.6f);
+    ms = (int)(ms * (strong ? 1.6f : 0.6f));
+    Uint32 t = SDL_GetTicks();
+    if (t < rumbleEnd && strength < rumbleNow) return;
+    pickHaptic();
+    if (!haptic) return;
+    rumbleEnd = t + ms;
+    rumbleNow = strength;
+    SDL_HapticRumblePlay(haptic, strength, ms);
+}
+
+static void stopRumble(void) {
+    if (!rumbleEnd) return;
+    rumbleEnd = 0;
+    rumbleNow = 0;
+    if (haptic) SDL_HapticRumbleStop(haptic);
+}
+
+static void updateRumble(bool menu) {
+    static int lastTime, lastHealth, lastClip, lastWeapon;
+    static bool known;
+    if (menu || clc.state != CA_ACTIVE || !rumbleLevel || rumbleLevel->integer <= 0) {
+        if (SDL_GetTicks() < rumbleEnd) stopRumble();
+        known = false;
+        return;
+    }
+    const playerState_t* ps = &cl.snap.ps;
+    if (cl.snap.serverTime == lastTime) return;  // a new snapshot only
+    lastTime = cl.snap.serverTime;
+    int health = ps->stats[STAT_HEALTH], clip = ps->stats[STAT_CLIPAMMO],
+        maxClip = ps->stats[STAT_MAXCLIPAMMO], weapon = ps->stats[STAT_EQUIPPED_WEAPON];
+    bool hurt = false;
+    if (known) {
+        // Hit: stronger and longer the more it took; dying, one long rumble.
+        if (health < lastHealth) {
+            int d = lastHealth - health;
+            hurt = true;
+            if (health <= 0) rumble(1.0f, 0.8f, 700);
+            else rumble(0.35f + d / 40.0f, 0.25f + d / 50.0f, 120 + (d > 60 ? 240 : d * 4));
+        }
+        // A shot: the clip went down with the same weapon in hand. Rockets kick hardest, rifles,
+        // pistols and shotguns (small clips) firmly, machine guns lightly, shot after shot.
+        if (weapon == lastWeapon && clip < lastClip && clip >= 0 && health > 0) {
+            if (maxClip <= 1) rumble(0.9f, 0.6f, 230);
+            else if (maxClip <= 8) rumble(0.55f, 0.45f, 90);
+            else rumble(0.22f, 0.35f, 55);
+        }
+        // The view shaking without a hit: an explosion near, an earthquake, a tank's gun.
+        float shake = fabsf(ps->damage_angles[0]) + fabsf(ps->damage_angles[1]) + fabsf(ps->damage_angles[2]);
+        if (!hurt && shake > 0.4f) {
+            float k = fminf(1.0f, shake / 6.0f);
+            rumble(0.3f + 0.7f * k, 0.2f + 0.5f * k, 120);
+        }
+    }
+    lastHealth = health;
+    lastClip = clip;
+    lastWeapon = weapon;
+    known = true;
 }
 
 // The first game controller, opened when it appears and dropped when it goes away.
@@ -506,6 +607,7 @@ extern "C" void IN_Android_Commands(void) {
     bool menu = inMenu();
     touchInMenu = menu;
     applyTouch(menu);
+    updateRumble(menu);
     // A toggled lean ends when the player moves (the stick, touch or controller).
     if (!menu && leanToggle && leanToggle->integer && (held[A_LEANLEFT] || held[A_LEANRIGHT])) {
         SDL_AtomicLock(&touchLock);

@@ -101,6 +101,9 @@ public final class Prefs {
     public boolean leanToggle() { return p.getBoolean("leanToggle", false); }
     public void setLeanToggle(boolean b) { p.edit().putBoolean("leanToggle", b).apply(); }
     // Allied Assault's campaign has no leaning (as on a PC); this turns it on, as in multiplayer.
+    // Rumble: 0 off, 1 light (default), 2 strong.
+    public int rumble() { return p.getInt("rumble", 1); }
+    public void setRumble(int r) { p.edit().putInt("rumble", r).apply(); }
     public boolean campaignLean() { return p.getBoolean("campaignLean", false); }
     public void setCampaignLean(boolean b) { p.edit().putBoolean("campaignLean", b).apply(); }
     // The optional WEAPON 1-5 touch buttons, at the top.
@@ -232,6 +235,7 @@ public final class Prefs {
         set(a, "rp_aimassist", aimAssist() ? "1" : "0");
         set(a, "rp_lean_toggle", leanToggle() ? "1" : "0");
         set(a, "g_splean", campaignLean() ? "1" : "0");
+        set(a, "rp_rumble", Integer.toString(rumble()));
         StringBuilder map = new StringBuilder();
         for (int i = 0; i < ACTIONS.length; i++) {
             if (i > 0) map.append(',');
