@@ -1,0 +1,74 @@
+--- a/src/joystick/hidapi/SDL_hidapi_steamdeck.c	2026-12-12 20:18:36
++++ b/src/joystick/hidapi/SDL_hidapi_steamdeck.c	2026-12-12 20:18:36
+@@ -54,6 +54,8 @@
+     STEAMDECK_LBUTTON_R5            = 0x00010000,
+     STEAMDECK_LBUTTON_LEFT_PAD      = 0x00020000,
+     STEAMDECK_LBUTTON_RIGHT_PAD     = 0x00040000,
++    STEAMDECK_LBUTTON_LEFT_PAD_TOUCH  = 0x00080000,  /* OpenMoHAA: the trackpads (see HandleState) */
++    STEAMDECK_LBUTTON_RIGHT_PAD_TOUCH = 0x00100000,
+     STEAMDECK_LBUTTON_L3            = 0x00400000,
+     STEAMDECK_LBUTTON_R3            = 0x04000000,
+ 
+@@ -83,7 +85,7 @@
+         return SDL_FALSE;
+ 
+     msg->header.type = ID_SET_SETTINGS_VALUES;
+-    msg->header.length = 5 * sizeof(ControllerSetting);
++    msg->header.length = 6 * sizeof(ControllerSetting);
+     msg->payload.setSettingsValues.settings[0].settingNum = SETTING_SMOOTH_ABSOLUTE_MOUSE;
+     msg->payload.setSettingsValues.settings[0].settingValue = 0;
+     msg->payload.setSettingsValues.settings[1].settingNum = SETTING_LEFT_TRACKPAD_MODE;
+@@ -94,6 +96,10 @@
+     msg->payload.setSettingsValues.settings[3].settingValue = 0xFFFF;
+     msg->payload.setSettingsValues.settings[4].settingNum = SETTING_RIGHT_TRACKPAD_CLICK_PRESSURE; // disable clicky pad
+     msg->payload.setSettingsValues.settings[4].settingValue = 0xFFFF;
++    /* OpenMoHAA: the gyro and accelerometer on (Steam turns them off when its layout for the
++       game doesn't use the gyro, and they would read zero). */
++    msg->payload.setSettingsValues.settings[5].settingNum = SETTING_IMU_MODE;
++    msg->payload.setSettingsValues.settings[5].settingValue = SETTING_GYRO_MODE_SEND_RAW_ACCEL | SETTING_GYRO_MODE_SEND_RAW_GYRO;
+ 
+     rc = SDL_hid_send_feature_report(dev, buffer, sizeof(buffer));
+     if (rc != sizeof(buffer))
+@@ -119,9 +125,11 @@
+         return SDL_FALSE;
+ 
+     msg->header.type = ID_SET_SETTINGS_VALUES;
+-    msg->header.length = 1 * sizeof(ControllerSetting);
++    msg->header.length = 2 * sizeof(ControllerSetting);
+     msg->payload.setSettingsValues.settings[0].settingNum = SETTING_RIGHT_TRACKPAD_MODE;
+     msg->payload.setSettingsValues.settings[0].settingValue = TRACKPAD_NONE;
++    msg->payload.setSettingsValues.settings[1].settingNum = SETTING_IMU_MODE;  /* OpenMoHAA, as above */
++    msg->payload.setSettingsValues.settings[1].settingValue = SETTING_GYRO_MODE_SEND_RAW_ACCEL | SETTING_GYRO_MODE_SEND_RAW_GYRO;
+ 
+     rc = SDL_hid_send_feature_report(dev, buffer, sizeof(buffer));
+     if (rc != sizeof(buffer))
+@@ -203,6 +211,20 @@
+                             pInReport->payload.deckState.sRightStickX);
+     SDL_PrivateJoystickAxis(joystick, SDL_CONTROLLER_AXIS_RIGHTY,
+                             -pInReport->payload.deckState.sRightStickY);
++
++    /* OpenMoHAA: the trackpads, as SDL touchpads 0 (left) and 1 (right): x and y 0-1 from the
++       top left. Touched: the touch bit, or (in case a firmware reports no bit) any position. */
++    {
++        Uint32 b = pInReport->payload.deckState.ulButtonsL;
++        short lx = pInReport->payload.deckState.sLeftPadX, ly = pInReport->payload.deckState.sLeftPadY;
++        short rx = pInReport->payload.deckState.sRightPadX, ry = pInReport->payload.deckState.sRightPadY;
++        SDL_bool lt = (b & STEAMDECK_LBUTTON_LEFT_PAD_TOUCH) || lx || ly;
++        SDL_bool rt = (b & STEAMDECK_LBUTTON_RIGHT_PAD_TOUCH) || rx || ry;
++        SDL_PrivateJoystickTouchpad(joystick, 0, 0, lt ? SDL_PRESSED : SDL_RELEASED,
++                                    lx / 65536.0f + 0.5f, 0.5f - ly / 65536.0f, lt ? 1.0f : 0.0f);
++        SDL_PrivateJoystickTouchpad(joystick, 1, 0, rt ? SDL_PRESSED : SDL_RELEASED,
++                                    rx / 65536.0f + 0.5f, 0.5f - ry / 65536.0f, rt ? 1.0f : 0.0f);
++    }
+ 
+     ctx->sensor_timestamp_us += ctx->update_rate_us;
+ 
+@@ -347,6 +369,8 @@
+ 
+     SDL_PrivateJoystickAddSensor(joystick, SDL_SENSOR_GYRO, update_rate_in_hz);
+     SDL_PrivateJoystickAddSensor(joystick, SDL_SENSOR_ACCEL, update_rate_in_hz);
++    SDL_PrivateJoystickAddTouchpad(joystick, 1);  /* OpenMoHAA: left trackpad */
++    SDL_PrivateJoystickAddTouchpad(joystick, 1);  /* right trackpad */
+ 
+     return SDL_TRUE;
+ }

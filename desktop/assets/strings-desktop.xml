@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Steam Deck launcher's texts: the Android app's own
+     (android/app/src/main/res/values*/strings.xml), with these added or in their place.
+     desktop/tools/gen_ui_strings.py turns them all into desktop/src/ui_strings.h.
+     No em dashes in these texts. -->
+<resources>
+    <string name="tagline"><en>STEAM DECK</en><pt>STEAM DECK</pt></string>
+    <string name="made_by"><en>Port by <b>cricastrocoli</b></en><pt>Port por <b>cricastrocoli</b></pt></string>
+    <string name="home_missing_sub"><en>You need your own copy of Medal of Honor: Allied Assault. Download the Windows installer from GOG (the .exe and its .bin files) and install it here: the app takes the game out of it by itself.</en><pt>É preciso ter a sua cópia de Medal of Honor: Allied Assault. Baixe o instalador para Windows na GOG (o .exe e os arquivos .bin) e instale aqui: o app extrai o jogo sozinho.</pt></string>
+    <string name="import_files"><en>Install the game</en><pt>Instalar o jogo</pt></string>
+    <string name="import_sub"><en>From the GOG installer or a game folder</en><pt>Pelo instalador da GOG ou de uma pasta do jogo</pt></string>
+    <string name="settings_sub"><en>Graphics, frame rate, aim, language</en><pt>Gráficos, quadros, mira, idioma</pt></string>
+    <string name="controls_sub"><en>Buttons, lean, rumble</en><pt>Botões, inclinar, vibração</pt></string>
+    <string name="files_sub"><en>Install, saves</en><pt>Instalação, saves</pt></string>
+    <string name="setting_fps_desc"><en>60 on the Steam Deck's LCD screen, up to 90 on the OLED. Less saves battery.</en><pt>60 na tela LCD do Steam Deck, até 90 no OLED. Menos economiza bateria.</pt></string>
+    <string name="setting_aim_desc"><en>How fast the view turns with the right stick.</en><pt>O quanto a visão gira com o analógico direito.</pt></string>
+    <string name="setting_rumble_desc"><en>The controller rumbles when you fire, get hit or something explodes nearby. The PC game has no rumble.</en><pt>O controle vibra quando você atira, leva um tiro ou algo explode perto. O jogo de PC não tem vibração.</pt></string>
+    <string name="setting_lean_desc"><en>Hold: you lean while you hold the button, as on PC. Tap: one press leans, the next stands straight (walking does too). D-pad left and right by default. In Spearhead and Breakthrough you only lean standing still.</en><pt>Segurar: você inclina enquanto segura o botão, como no PC. Tocar: um toque inclina, o próximo volta (andar também volta). Direcional ← / → no padrão. No Spearhead e no Breakthrough, só inclina com você parado.</pt></string>
+    <string name="controls_combo"><en>Quick save: objectives + previous weapon. Quick load: objectives + next weapon. Steam's keyboard: Select + Start (or Steam + X).</en><pt>Salvamento rápido: objetivos + arma anterior. Carregamento rápido: objetivos + próxima arma. Teclado da Steam: Select + Start (ou Steam + X).</pt></string>
+    <string name="brightness_picture"><en>Scene %1$d of %2$d from your saves · click the picture or use LB / RB for another</en><pt>Cena %1$d de %2$d dos seus saves · clique na imagem ou use LB / RB para trocar</pt></string>
+
+    <string name="section_screen"><en>Screen</en><pt>Tela</pt></string>
+    <string name="section_general"><en>General</en><pt>Geral</pt></string>
+    <string name="setting_fullscreen"><en>Fullscreen</en><pt>Tela cheia</pt></string>
+    <string name="setting_fullscreen_desc"><en>The game fills the screen. Off: in a window (Desktop Mode). In Steam's Game Mode it is always fullscreen.</en><pt>O jogo ocupa a tela toda. Desligado: numa janela (Modo Desktop). No Modo de Jogo da Steam é sempre tela cheia.</pt></string>
+    <string name="setting_language"><en>Language</en><pt>Idioma</pt></string>
+    <string name="setting_language_desc"><en>The launcher's language. It starts as Steam's (or the system's).</en><pt>O idioma do launcher. Começa como o da Steam (ou do sistema).</pt></string>
+    <string name="language_en"><en>English</en><pt>English</pt></string>
+    <string name="language_pt"><en>Português</en><pt>Português</pt></string>
+
+    <string name="files_desc"><en>The app needs the files of your copy of the game. The simplest way: download the game's Windows installer from GOG (the setup_….exe and the .bin files that come with it) into Downloads and choose it below: the app takes the game out of it here. A folder of the game already installed (on a PC, with Heroic or Lutris) works too. Only the data folders are copied.</en><pt>O app precisa dos arquivos da sua cópia do jogo. A forma mais simples: baixe o instalador para Windows do jogo no site da GOG (o setup_….exe e os arquivos .bin que vêm com ele) na pasta Downloads e escolha-o abaixo: o app extrai o jogo aqui mesmo. A pasta do jogo já instalado (num PC, pela Heroic ou pela Lutris) também serve. Só as pastas de dados são copiadas.</pt></string>
+    <string name="files_install_found"><en>Install from %1$s</en><pt>Instalar de %1$s</pt></string>
+    <string name="files_install_found_desc"><en>The GOG installer found in %1$s.</en><pt>O instalador da GOG encontrado em %1$s.</pt></string>
+    <string name="files_install_pick"><en>Choose the GOG installer (setup_….exe)</en><pt>Escolher o instalador da GOG (setup_….exe)</pt></string>
+    <string name="files_install_pick_desc"><en>Its .bin files must be in the same folder.</en><pt>Os arquivos .bin dele precisam estar na mesma pasta.</pt></string>
+    <string name="files_copy_found"><en>Copy from %1$s</en><pt>Copiar de %1$s</pt></string>
+    <string name="files_copy_found_desc"><en>A Medal of Honor folder found at %1$s.</en><pt>Uma pasta do Medal of Honor encontrada em %1$s.</pt></string>
+    <string name="files_import_desc"><en>The folder of the game already installed (the one with "main" in it).</en><pt>A pasta do jogo já instalado (a que tem a "main").</pt></string>
+    <string name="files_extracting"><en>Taking the game out of the installer… %1$d%%</en><pt>Extraindo o jogo do instalador… %1$d%%</pt></string>
+    <string name="files_working"><en>Please wait…</en><pt>Aguarde…</pt></string>
+    <string name="files_open_folder"><en>Open the files' folder</en><pt>Abrir a pasta dos arquivos</pt></string>
+    <string name="files_no_dialog"><en>Files can't be chosen here in Game Mode. Switch to Desktop Mode, or put the GOG installer in Downloads.</en><pt>No Modo de Jogo não dá para escolher arquivos. Use o Modo Desktop, ou deixe o instalador da GOG na pasta Downloads.</pt></string>
+    <string name="files_saves_desc"><en>Saves from another device or a PC: .sav files (with their .ssv and .tga) or the .zip that OpenMoHAA Android exports.</en><pt>Saves de outro aparelho ou de um PC: arquivos .sav (com os .ssv e .tga) ou o .zip que o OpenMoHAA Android exporta.</pt></string>
+    <string name="saves_exported_to"><en>%1$d saves exported to %2$s.</en><pt>%1$d saves exportados para %2$s.</pt></string>
+    <string name="gog_not_game"><en>This installer has no Medal of Honor files in it.</en><pt>Este instalador não tem arquivos do Medal of Honor.</pt></string>
+    <string name="mods_remove_confirm"><en>Press again to remove</en><pt>Aperte de novo para remover</pt></string>
+    <string name="mods_desc_desktop"><en>%1$s. Select a mod to switch it on or off; X removes it.</en><pt>%1$s. Selecione um mod para ligar ou desligar; X o remove.</pt></string>
+    <string name="mods_for"><en>Mods for %1$s</en><pt>Mods do %1$s</pt></string>
+
+    <string name="hint_keys_move"><en>Arrows</en><pt>Setas</pt></string>
+    <string name="hint_keys_select"><en>Enter</en><pt>Enter</pt></string>
+    <string name="hint_keys_back"><en>Esc</en><pt>Esc</pt></string>
+    <string name="hint_keys_game"><en>PgUp PgDn</en><pt>PgUp PgDn</pt></string>
+    <string name="hint_quit"><en>Quit</en><pt>Sair</pt></string>
+    <string name="launch_failed"><en>The game didn't start: %1$s</en><pt>O jogo não abriu: %1$s</pt></string>
+    <string name="game_closed_error"><en>The game closed with an error. Its log is in %1$s.</en><pt>O jogo fechou com um erro. O registro está em %1$s.</pt></string>
+
+    <string name="section_steam"><en>Steam</en><pt>Steam</pt></string>
+    <string name="steam_add"><en>Add to Steam</en><pt>Adicionar à Steam</pt></string>
+    <string name="steam_added"><en>In Steam: play from Game Mode</en><pt>Na Steam: jogue pelo Modo de Jogo</pt></string>
+    <string name="steam_add_desc"><en>Puts OpenMoHAA in your Steam library, with its name and artwork, so you can start it from Game Mode. Steam closes for a moment and opens again.</en><pt>Coloca o OpenMoHAA na sua biblioteca da Steam, com nome e capas, para você abrir pelo Modo de Jogo. A Steam fecha por um instante e abre de novo.</pt></string>
+    <string name="steam_moved"><en>Fix the Steam shortcut</en><pt>Corrigir o atalho da Steam</pt></string>
+    <string name="steam_moved_desc"><en>The app was moved or renamed, and Steam's shortcut still points to where it was. Select to point it here (Steam closes for a moment).</en><pt>O app foi movido ou renomeado, e o atalho da Steam ainda aponta para onde ele estava. Selecione para apontar para cá (a Steam fecha por um instante).</pt></string>
+    <string name="steam_fixed"><en>The Steam shortcut now points to the app's new place.</en><pt>O atalho da Steam agora aponta para o novo local do app.</pt></string>
+    <string name="steam_closing"><en>Closing Steam for a moment…</en><pt>Fechando a Steam por um instante…</pt></string>
+    <string name="steam_not_closed"><en>Steam didn't close. Close it and try again.</en><pt>A Steam não fechou. Feche-a e tente de novo.</pt></string>
+    <string name="steam_done"><en>Added to Steam. In Game Mode it's in your library, under Non-Steam.</en><pt>Adicionado à Steam. No Modo de Jogo, está na biblioteca, em Não Steam.</pt></string>
+    <string name="steam_no_steam"><en>Steam isn't installed.</en><pt>A Steam não está instalada.</pt></string>
+    <string name="steam_no_account"><en>Steam has no account here yet.</en><pt>A Steam ainda não tem conta aqui.</pt></string>
+    <string name="steam_bad_format"><en>Steam's shortcuts.vdf isn't in the expected format.</en><pt>O shortcuts.vdf da Steam não está no formato esperado.</pt></string>
+    <string name="steam_unreadable"><en>Steam's shortcuts.vdf couldn't be read.</en><pt>Não foi possível ler o shortcuts.vdf da Steam.</pt></string>
+    <string name="steam_unwritable"><en>Couldn't write Steam's shortcuts.vdf.</en><pt>Não foi possível gravar o shortcuts.vdf da Steam.</pt></string>
+    <string name="section_saves"><en>Saved games</en><pt>Jogos salvos</pt></string>
+    <string name="section_deck_aim"><en>Gyro and trackpad</en><pt>Giroscópio e trackpad</pt></string>
+    <string name="setting_gyro_desc"><en>Turn or tilt the Steam Deck to aim, on top of the sticks. Only in play.</en><pt>Gire ou incline o Steam Deck para mirar, somado aos analógicos. Só durante a partida.</pt></string>
+    <string name="setting_gyro_when"><en>Gyro active</en><pt>Giroscópio ativo</pt></string>
+    <string name="setting_gyro_when_desc"><en>Always, or only while a finger rests on the right trackpad (lift it to stop the gyro).</en><pt>Sempre, ou só com o dedo apoiado no trackpad direito (solte para parar o giroscópio).</pt></string>
+    <string name="gyro_always"><en>Always</en><pt>Sempre</pt></string>
+    <string name="gyro_with_pad"><en>Finger on right trackpad</en><pt>Dedo no trackpad direito</pt></string>
+    <string name="setting_trackpad"><en>Right trackpad aim speed</en><pt>Velocidade da mira no trackpad direito</pt></string>
+    <string name="setting_trackpad_desc"><en>The right trackpad aims like a mouse: slide the thumb to turn.</en><pt>O trackpad direito mira como um mouse: deslize o polegar para virar.</pt></string>
+    <string name="setting_trackball"><en>Trackpad style</en><pt>Estilo do trackpad</pt></string>
+    <string name="setting_trackball_desc"><en>Trackball: fast swipes turn more, and a flick keeps turning after the thumb leaves, slowing down (touch the pad to stop). Classic: the view moves exactly with the thumb.</en><pt>Trackball: deslizes rápidos viram mais, e um movimento rápido continua girando depois que o polegar sai, até parar (toque no trackpad para parar). Clássico: a visão acompanha exatamente o polegar.</pt></string>
+    <string name="trackpad_trackball"><en>Trackball</en><pt>Trackball</pt></string>
+    <string name="trackpad_classic"><en>Classic</en><pt>Clássico</pt></string>
+    <string name="credits_title"><en>OpenMoHAA Steam Deck</en><pt>OpenMoHAA Steam Deck</pt></string>
+    <string name="credits_port"><en>Steam Deck port by cricastrocoli, developed with the help of generative AI: Claude (Anthropic) for the development, DeepSeek for reviewing the plan and the code.</en><pt>Port para Steam Deck por cricastrocoli, desenvolvido com auxílio de IA generativa: Claude (Anthropic) no desenvolvimento e DeepSeek na revisão do planejamento e do código.</pt></string>
+    <string name="credits_built_on"><en>OpenMoHAA, by the OpenMoHAA team (GPL-2.0)\nEngine changes by emileb (GPL-2.0)\nioquake3 and the Quake III Arena engine by id Software (GPL-2.0)\nSDL2 and SDL3 (zlib) · OpenAL Soft (LGPL)\nzlib · libjpeg (Independent JPEG Group) · libogg and libvorbis (Xiph.Org) · libmad · Recast Navigation\nGOG installer import: innoextract by Daniel Scharrer (zlib), with Boost, bzip2 and xz\nLauncher: miniz (MIT) · stb (public domain) · Noto fonts (OFL) · DejaVu fonts</en><pt>OpenMoHAA, da equipe OpenMoHAA (GPL-2.0)\nAdaptações do motor por emileb (GPL-2.0)\nioquake3 e o motor de Quake III Arena, da id Software (GPL-2.0)\nSDL2 e SDL3 (zlib) · OpenAL Soft (LGPL)\nzlib · libjpeg (Independent JPEG Group) · libogg e libvorbis (Xiph.Org) · libmad · Recast Navigation\nInstalação pelo instalador da GOG: innoextract, de Daniel Scharrer (zlib), com Boost, bzip2 e xz\nLauncher: miniz (MIT) · stb (domínio público) · fontes Noto (OFL) · fontes DejaVu</pt></string>
+</resources>

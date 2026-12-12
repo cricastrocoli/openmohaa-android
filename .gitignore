@@ -13,3 +13,5 @@ android/local.properties
 android/keystore.properties
 *.jks
 *.keystore
+/build-linux/
+/dist/

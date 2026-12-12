@@ -1,4 +1,7 @@
-// Controller input for OpenMoHAA on Android handhelds (our own code, GPL-2.0 like the engine).
+// Controller input for OpenMoHAA on Android handhelds and the Steam Deck (our own code, GPL-2.0
+// like the engine). On Linux (RP_PAD, the Steam Deck build) the same controller code runs
+// without the touch and JNI parts, rumble goes straight to the controller, and the gyro and
+// right trackpad come from the Deck's own controls (see "Steam Deck: gyro and right trackpad").
 //
 // Aiming (right stick): radial dead zone, response curve, turn ramp at full deflection, rates
 // in degrees per second (independent of the frame rate), scaled down while zoomed like the
@@ -22,6 +25,11 @@
 //   rp_touch_aim                touch aiming: degrees turned per dp the finger moves (0.20)
 //   rp_aim_aspect               1: aim speed follows the picture's aspect ratio (1), see aspectScale
 //   rp_aimassist                aim assist in single player, set by the launcher (0)
+//   rp_gyro                     Steam Deck gyro aiming: view turn per Deck turn, 0 off (0)
+//   rp_gyro_touch               1: the gyro aims only while a finger is on the right trackpad (0)
+//   rp_trackpad                 Steam Deck right trackpad: degrees per full width of the pad (120)
+//   rp_trackball                1: the trackpad speeds up with fast swipes and keeps turning
+//                               after a flick, slowing down (1); 0: one to one
 //   rp_aa_slow                  aim speed with the crosshair over an enemy, as a fraction (0.75)
 //   rp_aa_fulldist / rp_aa_maxdist  full help up to this distance, fading to none at the
 //                               second (605 / 1330 units, about 15 m / 34 m)
@@ -47,13 +55,19 @@
 #include "client.h"
 #include "cl_ui.h"
 void UI_CheckRestart(void);  // cl_ui.cpp (not in its header)
+void CL_SetMousePos(int x, int y);  // cl_input.cpp
 
 #include <string.h>
 #include <stdio.h>
 
 #include <math.h>
 #include "SDL.h"
+#ifdef __ANDROID__
 #include <jni.h>
+#else
+#include <unistd.h>
+#endif
+#include <stdlib.h>
 
 static SDL_GameController* pad;
 static cvar_t* buttonMap;
@@ -63,6 +77,8 @@ static cvar_t *aaOn, *aaSlow, *aaTrack, *aaNudge, *aaTarget, *gametype, *aaFull,
 static cvar_t *aaVSlow, *aaVFull, *aaVMax, *aaVTrack, *aaVPull, *aaVMargin;
 static cvar_t *aimScale, *aimYaw, *aimPitch, *aimDead, *aimOuter, *aimCurve, *rampDelay, *rampTime, *rampBoost,
               *aimInvert, *moveDead, *cursorSpeed, *touchAim, *leanToggle, *rumbleLevel;
+
+static cvar_t *gyroScale, *gyroTouch, *trackpadDeg, *trackball;
 
 static void registerCvars(void) {
     if (aimYaw) {
@@ -100,6 +116,10 @@ static void registerCvars(void) {
     touchAim    = Cvar_Get("rp_touch_aim", "0.20", CVAR_ARCHIVE);
     leanToggle  = Cvar_Get("rp_lean_toggle", "0", 0);  // the launcher's: lean on a press, off on the next
     rumbleLevel = Cvar_Get("rp_rumble", "1", 0);  // the launcher's: 0 off, 1 light, 2 strong
+    gyroScale   = Cvar_Get("rp_gyro", "0", 0);      // the launcher's (Steam Deck)
+    gyroTouch   = Cvar_Get("rp_gyro_touch", "0", 0);
+    trackpadDeg = Cvar_Get("rp_trackpad", "120", 0);
+    trackball   = Cvar_Get("rp_trackball", "1", 0);
 }
 
 // ---- Rumble ----------------------------------------------------------------------------------
@@ -115,6 +135,7 @@ static bool hapticPicked;
 static Uint32 rumbleEnd;           // when the current effect ends (SDL ticks)
 static float rumbleNow;            // its strength
 
+#ifdef __ANDROID__
 static void pickHaptic(void) {
     if (hapticPicked && hapticFor == pad) return;
     if (haptic) SDL_HapticClose(haptic);
@@ -135,6 +156,7 @@ static void pickHaptic(void) {
     }
     Com_Printf("Rumble: %s\n", haptic ? want : "none");
 }
+#endif
 
 static void rumble(float low, float high, int ms) {
     if (!rumbleLevel || rumbleLevel->integer <= 0) return;
@@ -146,11 +168,24 @@ static void rumble(float low, float high, int ms) {
     ms = (int)(ms * (strong ? 1.6f : 0.6f));
     Uint32 t = SDL_GetTicks();
     if (t < rumbleEnd && strength < rumbleNow) return;
+#ifdef __ANDROID__
     pickHaptic();
     if (!haptic) return;
     rumbleEnd = t + ms;
     rumbleNow = strength;
     SDL_HapticRumblePlay(haptic, strength, ms);
+#else
+    // Linux: the controller's own motors (the Steam Deck's, or Steam Input's virtual pad).
+    (void) hapticPicked; (void) hapticFor;
+    if (!pad) return;
+    rumbleEnd = t + ms;
+    rumbleNow = strength;
+    // Both motors at the effect's strength, in the proportion it asks for.
+    float top = fmaxf(fmaxf(low, high), 1e-3f);
+    Uint16 lo = (Uint16) (strength * low / top * 65535);
+    Uint16 hi = (Uint16) (strength * high / top * 65535);
+    SDL_GameControllerRumble(pad, lo, hi, ms);
+#endif
 }
 
 static void stopRumble(void) {
@@ -158,6 +193,9 @@ static void stopRumble(void) {
     rumbleEnd = 0;
     rumbleNow = 0;
     if (haptic) SDL_HapticRumbleStop(haptic);
+#ifndef __ANDROID__
+    if (pad) SDL_GameControllerRumble(pad, 0, 0, 0);
+#endif
 }
 
 static void updateRumble(bool menu) {
@@ -210,12 +248,41 @@ static void updatePad(void) {
     }
     if (pad) return;
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+#ifdef __ANDROID__
     for (int i = 0; i < SDL_NumJoysticks(); i++) {
         if (SDL_IsGameController(i) && (pad = SDL_GameControllerOpen(i)) != NULL) {
             Com_Printf("Controller: %s\n", SDL_GameControllerName(pad));
             break;
         }
     }
+#else
+    // Started from Steam with Steam Input on, both Steam's virtual gamepad and the Deck itself
+    // are here (the launcher lifts Steam's hint to hide the Deck): the one with a gyro is the
+    // Deck, with its gyro and trackpads; the other would repeat its buttons.
+    static Uint32 nextTry;
+    if (SDL_GetTicks() < nextTry) return;
+    nextTry = SDL_GetTicks() + 1000;
+    SDL_GameController* first = NULL;
+    for (int i = 0; i < SDL_NumJoysticks() && !pad; i++) {
+        if (!SDL_IsGameController(i)) continue;
+        SDL_GameController* c = SDL_GameControllerOpen(i);
+        if (c == NULL) continue;
+        if (SDL_GameControllerHasSensor(c, SDL_SENSOR_GYRO)) pad = c;
+        else if (first == NULL) first = c;
+        else SDL_GameControllerClose(c);
+    }
+    if (pad && first) SDL_GameControllerClose(first);
+    if (pad == NULL) pad = first;
+    if (pad) {
+        bool gyro = SDL_GameControllerHasSensor(pad, SDL_SENSOR_GYRO) &&
+                    SDL_GameControllerSetSensorEnabled(pad, SDL_SENSOR_GYRO, SDL_TRUE) == 0;
+        // The accelerometer tells which way is up, for turning left and right (deckEvents).
+        if (SDL_GameControllerHasSensor(pad, SDL_SENSOR_ACCEL))
+            SDL_GameControllerSetSensorEnabled(pad, SDL_SENSOR_ACCEL, SDL_TRUE);
+        Com_Printf("Controller: %s (gyro %s, %d touchpads)\n", SDL_GameControllerName(pad), gyro ? "on" : "none",
+                   SDL_GameControllerGetNumTouchpads(pad));
+    }
+#endif
 }
 
 static float axis(SDL_GameControllerAxis a) {
@@ -536,6 +603,7 @@ static void applyTouch(bool menu) {
 // game's loop, but the sound goes through OpenAL, whose own thread kept playing the music. Its
 // output device is paused while the app is in the background (ALC_SOFT_pause_device) and
 // resumed when it returns. OpenAL is the engine's (dlopen'd), already loaded by then.
+#ifdef __ANDROID__
 #include <dlfcn.h>
 
 static void pauseSound(bool pause) {
@@ -565,19 +633,34 @@ static int SDLCALL appEvents(void*, SDL_Event* e) {
     }
     return 0;
 }
+#endif
 
 // ---- Per frame -----------------------------------------------------------------------------
 
 static float cursorRemX, cursorRemY;
 static Uint32 lastCursorTime;
+#ifndef __ANDROID__
+static void watchDeck(void);  // Steam Deck: gyro and right trackpad, below
+#endif
 
 // Called once a frame from Com_Frame, before events: the controller's buttons, and the menu
 // pointer.
 extern "C" void IN_Android_Commands(void) {
     if (SDL_AtomicSet(&keyboardToggle, 0)) {
+#ifdef __ANDROID__
         // (SDL counts text input as active from the start, so ask whether the keyboard shows.)
         SDL_Window* w = SDL_GL_GetCurrentWindow();
         if (w && SDL_IsScreenKeyboardShown(w)) SDL_StopTextInput(); else SDL_StartTextInput();
+#else
+        // Steam's on-screen keyboard (Game Mode, or Steam running in Desktop Mode); outside
+        // the AppImage's libraries, which the system's programs mustn't load.
+        if (fork() == 0) {
+            unsetenv("LD_LIBRARY_PATH");
+            unsetenv("LD_PRELOAD");
+            execlp("xdg-open", "xdg-open", "steam://open/keyboard", (char*) NULL);
+            _exit(127);
+        }
+#endif
     }
     if (SDL_AtomicSet(&consoleToggle, 0) && clc.state >= CA_DISCONNECTED) {
         // The console button: opens the console with the keyboard to type in it, or closes
@@ -596,11 +679,16 @@ extern "C" void IN_Android_Commands(void) {
         if (nowOpen != open && nowOpen != shown) SDL_AtomicSet(&keyboardToggle, 1);
     }
     registerCvars();
+#ifndef __ANDROID__
+    watchDeck();
+#endif
+#ifdef __ANDROID__
     static bool watching;
     if (!watching) {
         SDL_AddEventWatch(appEvents, NULL);
         watching = true;
     }
+#endif
     updatePad();
 
     static bool wasMenu;
@@ -664,7 +752,18 @@ extern "C" void IN_Android_Commands(void) {
     int mx = (int) cursorRemX, my = (int) cursorRemY;
     cursorRemX -= mx;
     cursorRemY -= my;
+#ifdef __ANDROID__
     if (mx || my) Com_QueueEvent(Sys_Milliseconds(), SE_MOUSE, mx, my, 0, NULL);
+#else
+    // Straight to the cursor: as a mouse movement it would be taken for the pointer's (see
+    // RP_MenuPointer) and land where the pointer is.
+    if (mx || my) {
+        int x = cl.mousex + mx, y = cl.mousey + my;
+        if (x < 0) x = 0; else if (x > cls.glconfig.vidWidth) x = cls.glconfig.vidWidth;
+        if (y < 0) y = 0; else if (y > cls.glconfig.vidHeight) y = cls.glconfig.vidHeight;
+        CL_SetMousePos(x, y);
+    }
+#endif
 }
 
 static float rampHeld;  // seconds the aim stick has been at full deflection
@@ -810,6 +909,7 @@ static float aimAssist(float dt) {
 // Gyro aiming (GyroAim.java): degrees turned since the last frame.
 static float gyroYaw, gyroPitch;
 
+#ifdef __ANDROID__
 extern "C" JNIEXPORT void JNICALL
 Java_io_github_cricastrocoli_openmohaa_GyroAim_nativeGyro(JNIEnv*, jclass, jfloat yaw, jfloat pitch) {
     SDL_AtomicLock(&touchLock);
@@ -817,15 +917,256 @@ Java_io_github_cricastrocoli_openmohaa_GyroAim_nativeGyro(JNIEnv*, jclass, jfloa
     gyroPitch += pitch;
     SDL_AtomicUnlock(&touchLock);
 }
+#endif
+
+#ifndef __ANDROID__
+// ---- Steam Deck: gyro and right trackpad ---------------------------------------------------
+//
+// Read from SDL's events as they come (an event watch, on the thread that pumps them): the
+// gyro's turn is summed from each reading's rate and time, so none is lost between frames;
+// the trackpad's finger movement is summed the same way. Both are applied with the touch aim
+// in touchMove. Steam's own mapping of the trackpad (a mouse, by default) is dropped while the
+// finger is on it (RP_PadOwnsMouse), or the view would turn twice.
+static Uint64 gyroLastUs;
+static float padX, padY;      // the finger on the right trackpad, 0-1
+static float padAimX, padAimY;  // its movement not yet applied, in pad widths
+static SDL_atomic_t padTouched;
+static int gyroEvents;            // rp_gyro_debug: readings since the last report
+static float gyroPeak, gyroSum;   // the largest rate (rad/s) and the turn kept (degrees)
+static float upX, upY = 1, upZ;   // which way is up, in the Deck's axes (from the accelerometer)
+
+static void menuTouchEvent(SDL_Event* e);  // the touch screen in menus, below
+
+static int SDLCALL deckEvents(void*, SDL_Event* e) {
+    if (e->type == SDL_FINGERDOWN || e->type == SDL_FINGERMOTION || e->type == SDL_MOUSEMOTION ||
+        e->type == SDL_MOUSEBUTTONDOWN) {
+        menuTouchEvent(e);
+        return 0;
+    }
+    if (pad == NULL) return 0;
+    SDL_JoystickID id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pad));
+    if (e->type == SDL_CONTROLLERSENSORUPDATE && e->csensor.which == id && e->csensor.sensor == SDL_SENSOR_ACCEL) {
+        // Gravity, smoothed so shaking and quick moves don't tip it.
+        float ax = e->csensor.data[0], ay = e->csensor.data[1], az = e->csensor.data[2];
+        float len = sqrtf(ax * ax + ay * ay + az * az);
+        if (len > 4 && len < 16) {  // about 1 g: not in the middle of a jolt
+            const float A = 0.05f;
+            upX += (ax / len - upX) * A;
+            upY += (ay / len - upY) * A;
+            upZ += (az / len - upZ) * A;
+            float n = sqrtf(upX * upX + upY * upY + upZ * upZ);
+            if (n > 0.01f) { upX /= n; upY /= n; upZ /= n; }
+        }
+    } else if (e->type == SDL_CONTROLLERSENSORUPDATE && e->csensor.which == id && e->csensor.sensor == SDL_SENSOR_GYRO) {
+        gyroEvents++;
+        for (int i = 0; i < 3; i++) gyroPeak = fmaxf(gyroPeak, fabsf(e->csensor.data[i]));
+        Uint64 t = e->csensor.timestamp_us;
+        float dt = gyroLastUs && t > gyroLastUs ? (t - gyroLastUs) / 1e6f : 0;
+        gyroLastUs = t;
+        if (dt <= 0 || dt > 0.1f) return 0;
+        if (gyroScale == NULL || gyroScale->value <= 0) return 0;
+        if (gyroTouch && gyroTouch->integer && !SDL_AtomicGet(&padTouched)) return 0;
+        // Rates in radians per second: x (pitch) positive tilting the top toward the player.
+        // Left and right ("player space"): the turn around the real vertical, so turning the
+        // body or the wrists turns the view however the Deck is held: flat, upright, or tilted
+        // toward the face (where much of that turn shows on the roll axis z, not on y). The
+        // Deck's y and z are mixed by how much each points up; the result is boosted a little
+        // so a turn half on each axis isn't weak, never beyond the two together. Positive is
+        // turning left. Below DEAD it's sensor noise.
+        const float DEAD = 0.015f;
+        float wy = e->csensor.data[1], wz = e->csensor.data[2];
+        float world = wy * upY + wz * upZ;
+        float both = sqrtf(wy * wy + wz * wz);
+        float yaw = copysignf(fminf(fabsf(world) * 1.41f, both), world);
+        float pitch = e->csensor.data[0];
+        if (fabsf(pitch) < DEAD) pitch = 0;
+        if (fabsf(yaw) < DEAD) yaw = 0;
+        if (pitch == 0 && yaw == 0) return 0;
+        float k = dt * (180.0f / (float) M_PI) * gyroScale->value;
+        SDL_AtomicLock(&touchLock);
+        gyroYaw += yaw * k;      // left +
+        gyroPitch -= pitch * k;  // down +
+        gyroSum += fabsf(yaw * k) + fabsf(pitch * k);
+        SDL_AtomicUnlock(&touchLock);
+    } else if ((e->type == SDL_CONTROLLERTOUCHPADDOWN || e->type == SDL_CONTROLLERTOUCHPADMOTION ||
+                e->type == SDL_CONTROLLERTOUCHPADUP) && e->ctouchpad.which == id && e->ctouchpad.touchpad == 1) {
+        float x = e->ctouchpad.x, y = e->ctouchpad.y;
+        if (e->type == SDL_CONTROLLERTOUCHPADDOWN) {
+            SDL_AtomicSet(&padTouched, 1);
+        } else if (e->type == SDL_CONTROLLERTOUCHPADUP) {
+            SDL_AtomicSet(&padTouched, 0);
+        } else if (SDL_AtomicGet(&padTouched)) {
+            SDL_AtomicLock(&touchLock);
+            padAimX += x - padX;
+            padAimY += y - padY;
+            SDL_AtomicUnlock(&touchLock);
+        }
+        padX = x;
+        padY = y;
+    }
+    return 0;
+}
+
+static void watchDeck(void) {
+    static cvar_t* debug = Cvar_Get("rp_gyro_debug", "0", 0);
+    static Uint32 nextReport;
+    static int playReports;  // the first few reports in play are always logged (for checking)
+    bool early = !inMenu() && playReports < 5;
+    if ((debug->integer || early) && SDL_GetTicks() >= nextReport) {
+        if (early) playReports++;
+        nextReport = SDL_GetTicks() + 2000;
+        Com_Printf("gyro: up %.2f %.2f %.2f, %d readings, peak %.3f rad/s, %.2f degrees kept, scale %s, pad %s, menu %d\n",
+                   upX, upY, upZ, gyroEvents,
+                   gyroPeak, gyroSum, gyroScale ? gyroScale->string : "?", pad ? SDL_GameControllerName(pad) : "none",
+                   (int) inMenu());
+        gyroEvents = 0;
+        gyroPeak = gyroSum = 0;
+    }
+    static bool watching;
+    if (watching) return;
+    SDL_AddEventWatch(deckEvents, NULL);
+    watching = true;
+}
+
+extern "C" int RP_PadOwnsMouse(void) { return SDL_AtomicGet(&padTouched); }
+
+// ---- Touch screen in the menus ----------------------------------------------------------------
+//
+// The game's menu cursor moves by the mouse's relative movement, so a touch (which SDL and
+// gamescope turn into a jump of the pointer and a click) left it somewhere else. In menus the
+// cursor goes where the finger is: the touch's own position, or under gamescope (Game Mode,
+// where a touch moves the real pointer there) the pointer's position. In play nothing changes.
+static float touchPosX, touchPosY;  // the last touch, 0-1 of the window
+static int touchMoves;              // touch movements queued for the game, not yet applied
+static bool touchKnown;
+
+static SDL_Window* gameWindow(void) { return SDL_GL_GetCurrentWindow(); }
+
+extern "C" int RP_MenuPointer(int* x, int* y) {
+    SDL_Window* w = gameWindow();
+    int ww = 0, wh = 0;
+    if (w) SDL_GetWindowSize(w, &ww, &wh);
+    if (ww <= 0 || wh <= 0) return 0;
+    float fx, fy;
+    if (touchMoves > 0 && touchKnown) {
+        touchMoves--;
+        fx = touchPosX;
+        fy = touchPosY;
+    } else if (getenv("GAMESCOPE_WAYLAND_DISPLAY")) {
+        int gx, gy, wx, wy;
+        SDL_GetGlobalMouseState(&gx, &gy);
+        SDL_GetWindowPosition(w, &wx, &wy);
+        fx = (gx - wx) / (float) ww;
+        fy = (gy - wy) / (float) wh;
+        if (fx < 0 || fy < 0 || fx > 1 || fy > 1) return 0;
+    } else {
+        return 0;
+    }
+    *x = (int) (fx * cls.glconfig.vidWidth);
+    *y = (int) (fy * cls.glconfig.vidHeight);
+    return 1;
+}
+
+static void menuTouchEvent(SDL_Event* e) {
+    if (!inMenu()) { touchMoves = 0; return; }
+    SDL_Window* w = gameWindow();
+    int ww = 0, wh = 0;
+    if (w) SDL_GetWindowSize(w, &ww, &wh);
+    bool press = false;
+    if (e->type == SDL_FINGERDOWN || e->type == SDL_FINGERMOTION) {
+        touchPosX = e->tfinger.x;
+        touchPosY = e->tfinger.y;
+        touchKnown = true;
+        press = e->type == SDL_FINGERDOWN;
+    } else if (e->type == SDL_MOUSEMOTION && e->motion.which == SDL_TOUCH_MOUSEID && ww > 0 && wh > 0) {
+        touchPosX = e->motion.x / (float) ww;
+        touchPosY = e->motion.y / (float) wh;
+        touchKnown = true;
+        if (e->motion.xrel || e->motion.yrel) touchMoves++;  // the game gets this one as a move
+    } else if (e->type == SDL_MOUSEBUTTONDOWN) {
+        press = true;
+        if (e->button.which == SDL_TOUCH_MOUSEID && ww > 0 && wh > 0) {
+            touchPosX = e->button.x / (float) ww;
+            touchPosY = e->button.y / (float) wh;
+            touchKnown = true;
+            touchMoves++;
+        }
+    }
+    // A press: the cursor goes there now, before the game sees the click.
+    int x, y;
+    if (press && RP_MenuPointer(&x, &y)) CL_SetMousePos(x, y);
+}
+
+// The right trackpad's turn this frame. Trackball style: a fast swipe turns more per width of
+// the pad than a slow one (slow movement stays one to one, for precise aim), and a flick keeps
+// the view turning after the thumb leaves, slowing down until it stops or the thumb comes back.
+static float glideYaw, glidePitch;  // degrees per second while gliding
+static float padSpeed;              // smoothed, pad widths per second
+static bool padWasTouched, gliding;
+
+static void stopGlide(void) {
+    glideYaw = glidePitch = padSpeed = 0;
+    gliding = false;
+}
+
+static void trackpadMove(float px, float py, float dt, float slow) {
+    bool touched = SDL_AtomicGet(&padTouched);
+    bool ball = trackball->integer != 0;
+    float deg = trackpadDeg->value * zoomScale() * aspectScale() * slow;
+    if (px || py) {
+        float speed = dt > 0 ? sqrtf(px * px + py * py) / dt : 0;
+        padSpeed = padSpeed * 0.6f + speed * 0.4f;
+        float gain = ball ? fminf(3.0f, 1.0f + 0.45f * fmaxf(0.0f, padSpeed - 0.8f)) : 1.0f;
+        float yaw = -px * deg * gain, pitch = (aimInvert->integer ? -py : py) * deg * gain;
+        cl.viewangles[YAW] += yaw;
+        cl.viewangles[PITCH] += pitch;
+        if (dt > 0) {
+            glideYaw = glideYaw * 0.5f + yaw / dt * 0.5f;
+            glidePitch = glidePitch * 0.5f + pitch / dt * 0.5f;
+        }
+    } else if (touched) {
+        // The thumb rests: what it was doing fades, so stopping then lifting doesn't glide.
+        padSpeed *= 0.5f;
+        glideYaw *= 0.5f;
+        glidePitch *= 0.5f;
+    }
+    if (touched) {
+        gliding = false;
+    } else if (padWasTouched) {
+        // Lifted: a flick (fast enough) glides on.
+        gliding = ball && padSpeed > 1.5f;
+        if (!gliding) stopGlide();
+        padSpeed = 0;
+    }
+    padWasTouched = touched;
+    if (gliding && dt > 0) {
+        cl.viewangles[YAW] += glideYaw * dt;
+        cl.viewangles[PITCH] += glidePitch * 0.5f * dt;  // looking up and down glides less
+        float f = expf(-3.5f * dt);  // friction
+        glideYaw *= f;
+        glidePitch *= f;
+        if (fabsf(glideYaw) < 8 && fabsf(glidePitch) < 8) stopGlide();
+    }
+}
+#endif
 
 // Touch: the stick's move and the finger movement for aiming since the last frame.
-static void touchMove(usercmd_t* cmd, float slow) {
+static void touchMove(usercmd_t* cmd, float slow, float dt) {
     SDL_AtomicLock(&touchLock);
     float mx = touchMoveX, my = touchMoveY, ax = touchAimX, ay = touchAimY;
     float gy = gyroYaw, gp = gyroPitch;
     touchAimX = touchAimY = 0;
     gyroYaw = gyroPitch = 0;
+#ifndef __ANDROID__
+    float px = padAimX, py = padAimY;
+    padAimX = padAimY = 0;
+#endif
     SDL_AtomicUnlock(&touchLock);
+#ifndef __ANDROID__
+    trackpadMove(px, py, dt, slow);  // the right trackpad, like a mouse
+#else
+    (void) dt;
+#endif
     if (gy || gp) {
         // Slower while zoomed, like the other aiming; aim assist's friction applies too.
         float z = zoomScale() * aspectScale() * slow;
@@ -846,6 +1187,10 @@ extern "C" void CL_AndroidMove(usercmd_t* cmd, float frame_msec) {
         SDL_AtomicLock(&touchLock);
         touchAimX = touchAimY = 0;  // aiming done over a menu isn't kept for later
         gyroYaw = gyroPitch = 0;
+#ifndef __ANDROID__
+        padAimX = padAimY = 0;
+        stopGlide();
+#endif
         SDL_AtomicUnlock(&touchLock);
         return;
     }
@@ -854,7 +1199,7 @@ extern "C" void CL_AndroidMove(usercmd_t* cmd, float frame_msec) {
 
     // Aim assist (single player, if on): see aimAssist.
     float slow = aimAssist(dt);
-    touchMove(cmd, slow);
+    touchMove(cmd, slow, dt);
 
     if (!pad) { rampHeld = 0; return; }
     if (dt <= 0) return;
@@ -894,6 +1239,7 @@ extern "C" void CL_AndroidMove(usercmd_t* cmd, float frame_msec) {
     cl.viewangles[PITCH] += (aimInvert->integer ? -dy : dy) * pitchRate * dt;
 }
 
+#ifdef __ANDROID__
 // ---- JNI: TouchControls.java ---------------------------------------------------------------
 
 
@@ -994,3 +1340,4 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeInMenu(JNIEnv*, jclass) {
     return touchInMenu ? JNI_TRUE : JNI_FALSE;
 }
+#endif  // __ANDROID__
