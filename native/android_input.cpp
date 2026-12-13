@@ -76,7 +76,7 @@ static void loadButtonMap(void);
 static cvar_t *aaOn, *aaSlow, *aaTrack, *aaNudge, *aaTarget, *gametype, *aaFull, *aaMax;
 static cvar_t *aaVSlow, *aaVFull, *aaVMax, *aaVTrack, *aaVPull, *aaVMargin;
 static cvar_t *aimScale, *aimYaw, *aimPitch, *aimDead, *aimOuter, *aimCurve, *rampDelay, *rampTime, *rampBoost,
-              *aimInvert, *moveDead, *cursorSpeed, *touchAim, *leanToggle, *rumbleLevel;
+              *aimInvert, *moveDead, *cursorSpeed, *touchAim, *leanToggle, *rumbleLevel, *turretShots, *gyroHold;
 
 static cvar_t *gyroScale, *gyroTouch, *trackpadDeg, *trackball;
 
@@ -115,7 +115,9 @@ static void registerCvars(void) {
     cursorSpeed = Cvar_Get("rp_cursor_speed", "1400", CVAR_ARCHIVE);
     touchAim    = Cvar_Get("rp_touch_aim", "0.20", CVAR_ARCHIVE);
     leanToggle  = Cvar_Get("rp_lean_toggle", "0", 0);  // the launcher's: lean on a press, off on the next
-    rumbleLevel = Cvar_Get("rp_rumble", "1", 0);  // the launcher's: 0 off, 1 light, 2 strong
+    rumbleLevel = Cvar_Get("rp_rumble", "1", 0);
+    turretShots = Cvar_Get("rp_turretshots", "0", 0);  // counted by the game (weapturret.cpp)
+    gyroHold    = Cvar_Get("rp_gyrohold", "NONE", 0);    // the launcher's: NONE (always) or a button
     gyroScale   = Cvar_Get("rp_gyro", "0", 0);      // the launcher's (Steam Deck)
     gyroTouch   = Cvar_Get("rp_gyro_touch", "0", 0);
     trackpadDeg = Cvar_Get("rp_trackpad", "120", 0);
@@ -199,8 +201,15 @@ static void stopRumble(void) {
 }
 
 static void updateRumble(bool menu) {
-    static int lastTime, lastHealth, lastClip, lastWeapon;
+    static int lastTime, lastHealth, lastClip, lastWeapon, lastShots;
     static bool known;
+    // A mounted gun's shot (its clip never runs down): the game counts them in rp_turretshots.
+    // Checked every frame, as a machine gun can fire more than once between snapshots.
+    if (turretShots && turretShots->integer != lastShots) {
+        bool shot = known && turretShots->integer > lastShots && !menu && clc.state == CA_ACTIVE;
+        lastShots = turretShots->integer;
+        if (shot && rumbleLevel && rumbleLevel->integer > 0) rumble(0.3f, 0.45f, 60);
+    }
     if (menu || clc.state != CA_ACTIVE || !rumbleLevel || rumbleLevel->integer <= 0) {
         if (SDL_GetTicks() < rumbleEnd) stopRumble();
         known = false;
@@ -222,7 +231,7 @@ static void updateRumble(bool menu) {
         }
         // A shot: the clip went down with the same weapon in hand. Rockets kick hardest, rifles,
         // pistols and shotguns (small clips) firmly, machine guns lightly, shot after shot.
-        if (weapon == lastWeapon && clip < lastClip && clip >= 0 && health > 0) {
+        if (weapon == lastWeapon && clip < lastClip && clip >= 0 && health > 0 && !(ps->pm_flags & PMF_TURRET)) {
             if (maxClip <= 1) rumble(0.9f, 0.6f, 230);
             else if (maxClip <= 8) rumble(0.55f, 0.45f, 90);
             else rumble(0.22f, 0.35f, 55);
@@ -309,9 +318,11 @@ static bool inMenu(void) {
 // ---- Buttons -------------------------------------------------------------------------------
 
 enum { B_A, B_B, B_X, B_Y, B_LB, B_RB, B_LT, B_RT, B_L3, B_R3, B_UP, B_DOWN, B_LEFT, B_RIGHT,
-       B_START, B_BACK, B_COUNT };
+       B_START, B_BACK, B_C, B_Z, B_COUNT };
+// C and Z: the extra buttons of Retroid handhelds (on the back of the Pocket 6, on top of the
+// Nova), which Android reports as BUTTON_C / BUTTON_Z; no default action, the player gives them one.
 static const char* buttonNames[B_COUNT] = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3",
-                                           "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK"};
+                                           "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK", "C", "Z"};
 
 typedef struct {
     const char* name;   // as in rp_map
@@ -325,7 +336,7 @@ typedef struct {
 // its buttons). Handhelds are awkward to hold buttons down on, so crouch and walk are toggles.
 // The launcher can move them to other buttons with rp_map ("jump=A,use=B,...").
 enum { A_JUMP = 0, A_CROUCH = 8, A_LEANLEFT = 12, A_LEANRIGHT = 13, A_MENU = 14, A_OBJECTIVES = 15, A_PREVWEAPON = 4, A_NEXTWEAPON = 5,
-       A_COUNT = 16 };
+       A_QUICKSAVE = 16, A_QUICKLOAD = 17, A_COUNT = 18 };
 static const Action actions[A_COUNT] = {
     {"jump",       B_A,     "+moveup", NULL, NULL},
     {"use",        B_B,     "+use", NULL, NULL},           // doors, mounted guns
@@ -343,6 +354,8 @@ static const Action actions[A_COUNT] = {
     {"leanright",  B_RIGHT, "+leanright", NULL, NULL},
     {"menu",       B_START, NULL, NULL, NULL},             // sent as Esc
     {"objectives", B_BACK,  "+scores", NULL, NULL},        // objectives / scores while held
+    {"quicksave",  -1,      NULL, "savegame quick", NULL}, // no button unless the player picks one
+    {"quickload",  -1,      NULL, "loadgame quick", NULL},
 };
 
 static int buttonAction[B_COUNT];  // the action on each button (-1: none)
@@ -359,17 +372,36 @@ static void loadButtonMap(void) {
         *eq = 0;
         for (int i = 0; i < A_COUNT; i++) {
             if (Q_stricmp(pair, actions[i].name)) continue;
+            if (!eq[1] || !Q_stricmp(eq + 1, "NONE")) actionButton[i] = -1;  // no button
             for (int b = 0; b < B_COUNT; b++) if (!Q_stricmp(eq + 1, buttonNames[b])) actionButton[i] = b;
         }
     }
     for (int b = 0; b < B_COUNT; b++) buttonAction[b] = -1;
-    for (int i = 0; i < A_COUNT; i++) buttonAction[actionButton[i]] = i;  // a later action wins
+    for (int i = 0; i < A_COUNT; i++) {
+        if (actionButton[i] >= 0) buttonAction[actionButton[i]] = i;  // a later action wins
+    }
     if (buttonMap) buttonMap->modified = qfalse;
 }
 
 static bool toggled[A_COUNT];  // a toggle action is on
 static bool down[B_COUNT];
+
+// The action's button is held (false for an action without a button).
+static bool actionDown(int act) {
+    return actionButton[act] >= 0 && down[actionButton[act]];
+}
 static bool held[A_COUNT];     // an action's "+cmd" is active
+
+#ifdef __ANDROID__
+// The C and Z buttons as GameActivity sees them (bit 1 C, bit 2 Z).
+static SDL_atomic_t extraButtons;
+extern "C" JNIEXPORT void JNICALL
+Java_io_github_cricastrocoli_openmohaa_GameActivity_nativeExtraButton(JNIEnv*, jclass, jint which, jboolean isDown) {
+    int bit = which ? 2 : 1;
+    int v;
+    do { v = SDL_AtomicGet(&extraButtons); } while (!SDL_AtomicCAS(&extraButtons, v, isDown ? (v | bit) : (v & ~bit)));
+}
+#endif
 
 static bool readButton(int b) {
     switch (b) {
@@ -390,6 +422,15 @@ static bool readButton(int b) {
         case B_RIGHT: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
         case B_START: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START);
         case B_BACK: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_BACK);
+#ifdef __ANDROID__
+        // Not in the controller mapping: SDL's Android joystick numbers them 17 and 18.
+        case B_C: case B_Z: {
+            if (SDL_AtomicGet(&extraButtons) & (b == B_C ? 1 : 2)) return true;
+            SDL_Joystick* j = SDL_GameControllerGetJoystick(pad);
+            int n = b == B_C ? 17 : 18;
+            return j && SDL_JoystickNumButtons(j) > n && SDL_JoystickGetButton(j, n);
+        }
+#endif
     }
     return false;
 }
@@ -466,8 +507,8 @@ static SDL_atomic_t keyboardToggle;
 static void buttonChanged(int b, bool isDown, bool menu) {
     int act = buttonAction[b];
     // Objectives + menu (Select + Start): the keyboard, in menus and in play.
-    if (isDown && ((act == A_MENU && down[actionButton[A_OBJECTIVES]])
-                   || (act == A_OBJECTIVES && down[actionButton[A_MENU]]))) {
+    if (isDown && ((act == A_MENU && actionDown(A_OBJECTIVES))
+                   || (act == A_OBJECTIVES && actionDown(A_MENU)))) {
         if (held[A_OBJECTIVES]) { Cbuf_AddText("-scores\n"); held[A_OBJECTIVES] = false; }
         SDL_AtomicSet(&keyboardToggle, 1);
         return;
@@ -487,7 +528,7 @@ static void buttonChanged(int b, bool isDown, bool menu) {
         return;
     }
     // Objectives button + previous / next weapon: quick save / quick load (single player).
-    if (isDown && act >= 0 && down[actionButton[A_OBJECTIVES]] && (act == A_PREVWEAPON || act == A_NEXTWEAPON)) {
+    if (isDown && act >= 0 && actionDown(A_OBJECTIVES) && (act == A_PREVWEAPON || act == A_NEXTWEAPON)) {
         if (held[A_OBJECTIVES]) { Cbuf_AddText("-scores\n"); held[A_OBJECTIVES] = false; }
         Cbuf_AddText(act == A_PREVWEAPON ? "savegame quick\n" : "loadgame quick\n");
         return;
@@ -1167,6 +1208,15 @@ static void touchMove(usercmd_t* cmd, float slow, float dt) {
 #else
     (void) dt;
 #endif
+    // The gyro only while its button is held (the launcher's option), with a controller.
+    if ((gy || gp) && pad && gyroHold) {
+        for (int b = 0; b < B_COUNT; b++) {
+            if (!Q_stricmp(gyroHold->string, buttonNames[b])) {
+                if (!down[b]) gy = gp = 0;
+                break;
+            }
+        }
+    }
     if (gy || gp) {
         // Slower while zoomed, like the other aiming; aim assist's friction applies too.
         float z = zoomScale() * aspectScale() * slow;

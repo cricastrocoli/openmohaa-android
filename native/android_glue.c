@@ -75,7 +75,7 @@ int SDL_main(int argc, char** argv) {
 
   // Our defaults first; the launcher's arguments (resolution, frame rate, game, buttons...)
   // come after, so they win.
-  static char* args[96];
+  static char* args[256];  // room to spare: the launcher passes 90 and more (with rp_map last)
   int count = 0;
   char* defaults[] = {
     "openmohaa",

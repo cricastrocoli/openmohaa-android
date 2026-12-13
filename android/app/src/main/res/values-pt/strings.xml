@@ -61,13 +61,17 @@
     <string name="gyro_low">Baixa</string>
     <string name="gyro_medium">Média</string>
     <string name="gyro_high">Alta</string>
+    <string name="setting_gyro_hold">Giroscópio ativo</string>
+    <string name="setting_gyro_hold_desc">Sempre, ou só enquanto um botão do controle estiver pressionado (o botão continua com a ação dele: com LT, o giroscópio mira enquanto você mira pela arma).</string>
+    <string name="gyro_always">Sempre</string>
+    <string name="gyro_holding">Segurando %s</string>
     <string name="setting_invert">Inverter mira vertical</string>
     <string name="on">Ligado</string>
     <string name="off">Desligado</string>
     <string name="controls_desc">Escolha uma ação e aperte o botão que você quer para ela. Se o botão já estiver em uso, os dois trocam.</string>
     <string name="controls_press">Aperte um botão para: %1$s</string>
     <string name="controls_reset">Restaurar padrão</string>
-    <string name="controls_combo">Salvamento rápido: objetivos + arma anterior. Carregamento rápido: objetivos + próxima arma.</string>
+    <string name="controls_combo">Salvamento rápido: objetivos + arma anterior. Carregamento rápido: objetivos + próxima arma. Eles também podem ter botões próprios, como os botões extras dos portáteis da Retroid.</string>
     <string name="act_fire">Atirar</string>
     <string name="act_altfire">Tiro secundário / mira</string>
     <string name="act_jump">Pular</string>
@@ -84,6 +88,8 @@
     <string name="act_leanright">Inclinar à direita</string>
     <string name="act_menu">Menu do jogo</string>
     <string name="act_objectives">Objetivos / placar</string>
+    <string name="act_quicksave">Salvamento rápido</string>
+    <string name="act_quickload">Carregamento rápido</string>
     <string name="files_desc">O app precisa dos arquivos da sua cópia do jogo. A forma mais simples: baixe o instalador para Windows do jogo no site da GOG (o setup_….exe e os arquivos .bin que vêm com ele), escolha “Importar de arquivos” e selecione todos eles: o app extrai o jogo aqui mesmo. Também dá para importar a pasta do jogo já instalado (ou um .zip dela). Só as pastas de dados são copiadas.</string>
     <string name="files_installed">Instalado</string>
     <string name="files_not_installed">Não instalado</string>

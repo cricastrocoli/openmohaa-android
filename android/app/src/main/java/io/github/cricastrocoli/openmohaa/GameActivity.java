@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Display;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -47,6 +48,23 @@ public class GameActivity extends SDLActivity {
         gyro = new GyroAim(this, getIntent().getIntExtra(EXTRA_GYRO, 0));
         hideSystemBars();
     }
+
+    // The extra C and Z buttons (on top on the Pocket Nova, at the back on the Pocket 6) aren't
+    // in SDL's controller mapping and may not reach its joystick: passed to the game here.
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if ((k == KeyEvent.KEYCODE_BUTTON_C || k == KeyEvent.KEYCODE_BUTTON_Z) && e.getRepeatCount() == 0) {
+            boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+            try {
+                nativeExtraButton(k == KeyEvent.KEYCODE_BUTTON_C ? 0 : 1, down);
+            } catch (UnsatisfiedLinkError ignored) {
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    private static native void nativeExtraButton(int which, boolean down);
 
     @Override
     protected void onPause() {

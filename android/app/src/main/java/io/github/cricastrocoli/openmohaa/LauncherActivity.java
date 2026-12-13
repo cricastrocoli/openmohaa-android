@@ -546,6 +546,13 @@ public class LauncherActivity extends Activity {
                 public String label() { return getString(names[prefs.gyro()]); }
                 public void change(int s) { prefs.setGyro(wrap(prefs.gyro() + s, names.length)); }
             });
+            option(list, R.string.setting_gyro_hold, R.string.setting_gyro_hold_desc, new Choice() {
+                public String label() {
+                    int h = prefs.gyroHold();
+                    return h == 0 ? getString(R.string.gyro_always) : getString(R.string.gyro_holding, buttonLabel(Prefs.GYRO_HOLD[h]));
+                }
+                public void change(int s) { prefs.setGyroHold(wrap(prefs.gyroHold() + s, Prefs.GYRO_HOLD.length)); }
+            });
         }
         option(list, R.string.setting_invert, 0, new Choice() {
             public String label() { return getString(prefs.invertAim() ? R.string.on : R.string.off); }
@@ -777,7 +784,7 @@ public class LauncherActivity extends Activity {
             R.string.act_use, R.string.act_reload, R.string.act_item, R.string.act_prevweapon,
             R.string.act_nextweapon, R.string.act_crouch, R.string.act_walk, R.string.act_grenade,
             R.string.act_holster, R.string.act_leanleft, R.string.act_leanright, R.string.act_menu,
-            R.string.act_objectives};
+            R.string.act_objectives, R.string.act_quicksave, R.string.act_quickload};
 
     private View controlsPage() {
         LinearLayout list = pageColumn(R.string.controls);
@@ -873,6 +880,9 @@ public class LauncherActivity extends Activity {
             case "RIGHT": return "D-pad →";
             case "BACK": return "Select";
             case "START": return "Start";
+            case "C": return "C (extra)";
+            case "Z": return "Z (extra)";
+            case "NONE": return "—";
             default: return b;
         }
     }
@@ -896,6 +906,8 @@ public class LauncherActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_RIGHT: return "RIGHT";
             case KeyEvent.KEYCODE_BUTTON_START: return "START";
             case KeyEvent.KEYCODE_BUTTON_SELECT: return "BACK";
+            case KeyEvent.KEYCODE_BUTTON_C: return "C";  // Retroid's extra buttons
+            case KeyEvent.KEYCODE_BUTTON_Z: return "Z";
             default: return null;
         }
     }

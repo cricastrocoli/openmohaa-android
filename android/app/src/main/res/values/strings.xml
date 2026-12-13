@@ -68,13 +68,17 @@
     <string name="gyro_low">Low</string>
     <string name="gyro_medium">Medium</string>
     <string name="gyro_high">High</string>
+    <string name="setting_gyro_hold">Gyro aiming on</string>
+    <string name="setting_gyro_hold_desc">Always, or only while a controller button is held (the button keeps its own action too: with LT the gyro aims while you aim down the sights).</string>
+    <string name="gyro_always">Always</string>
+    <string name="gyro_holding">Holding %s</string>
     <string name="setting_invert">Invert vertical aim</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="controls_desc">Select an action and press the button you want for it. A button already in use swaps with it.</string>
     <string name="controls_press">Press a button for: %1$s</string>
     <string name="controls_reset">Restore defaults</string>
-    <string name="controls_combo">Quick save: objectives + previous weapon. Quick load: objectives + next weapon.</string>
+    <string name="controls_combo">Quick save: objectives + previous weapon. Quick load: objectives + next weapon. They can also have buttons of their own, such as the extra buttons of Retroid handhelds.</string>
     <string name="act_fire">Fire</string>
     <string name="act_altfire">Secondary fire / zoom</string>
     <string name="act_jump">Jump</string>
@@ -91,6 +95,8 @@
     <string name="act_leanright">Lean right</string>
     <string name="act_menu">Game menu</string>
     <string name="act_objectives">Objectives / scores</string>
+    <string name="act_quicksave">Quick save</string>
+    <string name="act_quickload">Quick load</string>
     <string name="files_desc">The app needs the files of your copy of the game. The simplest way: download the game\'s Windows installer from GOG (the setup_….exe and the .bin files that come with it), choose “Import from files” and select all of them: the app extracts the game right here. You can also import the folder of the installed game (or a .zip of it). Only the data folders are copied.</string>
     <string name="files_installed">Installed</string>
     <string name="files_not_installed">Not installed</string>

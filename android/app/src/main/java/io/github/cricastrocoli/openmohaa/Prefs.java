@@ -23,9 +23,9 @@ public final class Prefs {
     // (the names android_input.cpp understands in rp_map).
     public static final String[] ACTIONS = {"fire", "altfire", "jump", "use", "reload", "item",
             "prevweapon", "nextweapon", "crouch", "walk", "grenade", "holster", "leanleft",
-            "leanright", "menu", "objectives"};
+            "leanright", "menu", "objectives", "quicksave", "quickload"};
     public static final String[] DEFAULT_BUTTONS = {"RT", "LT", "A", "B", "X", "Y",
-            "LB", "RB", "L3", "R3", "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK"};
+            "LB", "RB", "L3", "R3", "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK", "NONE", "NONE"};
 
     private final SharedPreferences p;
 
@@ -131,7 +131,7 @@ public final class Prefs {
         String old = button(action);
         SharedPreferences.Editor e = p.edit();
         for (int i = 0; i < ACTIONS.length; i++) {
-            if (i != action && button(i).equals(button)) e.putString("btn_" + ACTIONS[i], old);
+            if (i != action && !"NONE".equals(button) && button(i).equals(button)) e.putString("btn_" + ACTIONS[i], old);
         }
         e.putString("btn_" + ACTIONS[action], button).apply();
     }
@@ -178,6 +178,11 @@ public final class Prefs {
     // GyroAim.SENSITIVITY index: automatic by default.
     public int gyro() { return clamp(p.getInt("gyroMode", GyroAim.AUTO), GyroAim.SENSITIVITY.length); }
     public void setGyro(int v) { p.edit().putInt("gyroMode", v).apply(); }
+
+    // When the gyro aims: always (NONE) or only while this controller button is held (rp_gyrohold).
+    public static final String[] GYRO_HOLD = {"NONE", "LT", "RT", "LB", "RB", "L3", "R3", "C", "Z"};
+    public int gyroHold() { return clamp(p.getInt("gyroHold", 0), GYRO_HOLD.length); }
+    public void setGyroHold(int v) { p.edit().putInt("gyroHold", v).apply(); }
 
     // The files on the internal storage (OpenMoHAA) rather than in the app's folder: see
     // GameData.root.
@@ -236,6 +241,7 @@ public final class Prefs {
         set(a, "rp_lean_toggle", leanToggle() ? "1" : "0");
         set(a, "g_splean", campaignLean() ? "1" : "0");
         set(a, "rp_rumble", Integer.toString(rumble()));
+        set(a, "rp_gyrohold", GYRO_HOLD[gyroHold()]);
         StringBuilder map = new StringBuilder();
         for (int i = 0; i < ACTIONS.length; i++) {
             if (i > 0) map.append(',');

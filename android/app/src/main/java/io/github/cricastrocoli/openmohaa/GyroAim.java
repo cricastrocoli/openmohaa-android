@@ -42,7 +42,9 @@ final class GyroAim implements SensorEventListener {
     void start() {
         if (gyro == null || scale <= 0) return;
         last = 0;
-        sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME);
+        // As fast as the sensor goes: at the game rate (about 50 a second) the view turned in
+        // steps on fast screens (up to 120 pictures a second), which looked like stutter.
+        sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_FASTEST);
     }
 
     void stop() {
