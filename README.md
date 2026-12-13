@@ -7,6 +7,9 @@ free [OpenMoHAA](https://github.com/openmoh/openmohaa) engine. It comes with its
 launcher, which installs the game straight from the GOG installer, on the device itself: no
 computer needed.
 
+> 🎮 **Got a Steam Deck?** There's an edition made for it, with gyro aiming, the trackpads,
+> the back buttons and Add to Steam: **[OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck)**.
+
 ![The launcher's home page](docs/screenshots/en-home.jpg)
 
 > The game's files are **not** included. You need your own copy of the original game

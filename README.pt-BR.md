@@ -6,6 +6,9 @@
 motor livre [OpenMoHAA](https://github.com/openmoh/openmohaa). Ele vem com um launcher próprio
 que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precisar de computador.
 
+> 🎮 **Tem um Steam Deck?** Existe uma edição feita para ele, com mira por giroscópio, os
+> trackpads, os botões traseiros e Adicionar à Steam: **[OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck)**.
+
 ![Tela inicial do launcher](docs/screenshots/pt-home.jpg)
 
 > Os arquivos do jogo **não** estão incluídos. Você precisa ter a sua cópia original
