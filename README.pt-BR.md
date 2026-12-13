@@ -13,14 +13,22 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.3.
+🆕 marca o que é novo na 2.4.
 
-- 🆕 **Vibração**: o controle vibra quando você atira, leva um tiro ou algo explode perto (com
+- 🆕 **Steam Deck**: agora existe uma edição para Steam Deck, com mira por giroscópio, o
+  trackpad como mouse, os botões traseiros e Adicionar à Steam:
+  [OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck).
+- 🆕 **Botões de salvamento e carregamento rápido**: dê a eles qualquer botão na página
+  Controles, inclusive os botões extras **C** e **Z** do Retroid Pocket 6 e do Pocket Nova.
+- 🆕 **Giroscópio só enquanto um botão é segurado** (o LT, por exemplo, para mirar pela alça),
+  ou sempre.
+- 🆕 **Vibração nas metralhadoras fixas e na do caminhão**, e mira por giroscópio mais suave.
+- **Vibração** (2.3): o controle vibra quando você atira, leva um tiro ou algo explode perto (com
   os controles de toque, o aparelho vibra). Fraca, forte ou desligada.
-- 🆕 **Mais botões de toque**: andar, guardar e soltar a arma, e ARMA 6 (armas pesadas, como a
+- **Mais botões de toque** (2.3): andar, guardar e soltar a arma, e ARMA 6 (armas pesadas, como a
   bazuca); e **Duplicar** no editor de layout, para ter um segundo botão de atirar do outro
   lado, por exemplo.
-- 🆕 **Mods feitos de vários .pk3**, vindos de um .zip, são um mod só: ligam, desligam e são
+- **Mods feitos de vários .pk3** (2.3), vindos de um .zip, são um mod só: ligam, desligam e são
   removidos juntos.
 - **Controles de toque do seu jeito**: mude cada botão de lugar e de tamanho, e o quanto
   eles aparecem, num editor de layout. Um novo layout padrão deixa o canto inferior direito
@@ -219,6 +227,7 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 | Start | Menu |
 | Select | Objetivos |
 | Select + LB / Select + RB | Salvamento rápido / carregamento rápido |
+| 🆕 Você escolhe (nenhum por padrão) | Salvamento / carregamento rápido, em botões próprios |
 | Select + Start | Teclado na tela (abrir / fechar) |
 | Botão Voltar do Android | Menu |
 
@@ -230,8 +239,17 @@ campanha, como no PC (só no multiplayer); ligue **Inclinar na campanha do Allie
 página Controles, para inclinar lá também. No Spearhead e no Breakthrough, só inclina com você
 parado.
 
-🆕 **Vibração** (página Controles): **Fraca** (padrão), **Forte** ou **Desligada**. O controle vibra
-quando você atira (foguetes mais forte, metralhadoras de leve), leva um tiro (mais, quanto mais
+🆕 **Salvamento rápido** e **carregamento rápido** também estão na página Controles, sem botão
+no começo: dê a eles qualquer botão, como os botões extras **C** e **Z** do Retroid Pocket 6
+(na traseira) e do Pocket Nova (em cima).
+
+🆕 **Giroscópio ativo**: sempre, ou só enquanto um botão do controle é segurado (LT, RT, LB, RB,
+L3, R3, C ou Z). O botão continua com a própria ação: com o LT, o giroscópio mira enquanto você
+mira pela alça.
+
+**Vibração** (página Controles): **Fraca** (padrão), **Forte** ou **Desligada**. O controle vibra
+quando você atira (foguetes mais forte, metralhadoras de leve, 🆕 inclusive as fixas e a do
+caminhão), leva um tiro (mais, quanto mais
 forte o tiro) ou algo explode perto. Com os controles de toque, o aparelho vibra no lugar. O
 jogo de PC não tem vibração.
 
@@ -247,9 +265,9 @@ botão **Continuar**.
   arquivos soltos do mod (`global/`, `textures/`, `sound/`…). Zips organizados como
   `MeuMod/main/…` também funcionam: o launcher arruma as pastas sozinho, e a parte de cada
   expansão (`mainta/`, `maintt/`) vai para o jogo certo.
-- Ligue e desligue cada mod (A) ou remova (Y). 🆕 Um mod feito de vários `.pk3`, importado de
+- Ligue e desligue cada mod (A) ou remova (Y). Um mod feito de vários `.pk3`, importado de
   um `.zip`, aparece uma vez só e liga, desliga e é removido inteiro.
-- 🆕 Um `.zip` que o Android não abre (alguns usam a compressão Deflate64) mostra uma mensagem
+- Um `.zip` que o Android não abre (alguns usam a compressão Deflate64) mostra uma mensagem
   dizendo isso: extraia no computador e importe os arquivos `.pk3`.
 - Os mods são carregados por cima dos arquivos do jogo, em ordem alfabética.
 
@@ -298,10 +316,10 @@ ignora toques, então um toque sem querer não faz nada).
   agem assim que tocados; os outros agem num toque, e um arrasto que começa neles gira a
   visão. No padrão, eles ficam na lateral direita, deixando o canto inferior direito livre
   para girar a visão. Toques rápidos seguidos contam todos, então o botão de arma passa
-  por várias armas. 🆕 Opcionais (mostre no editor de layout): **andar** (liga/desliga, como o
+  por várias armas. Opcionais (mostre no editor de layout): **andar** (liga/desliga, como o
   R3 no controle), **guardar** a arma (para as missões em que você mostra seus documentos) e
   **soltar** a arma (multiplayer).
-- **Botões das armas** (opcionais, página Controles): ARMA 1 a 🆕 ARMA 6, no alto, escolhem
+- **Botões das armas** (opcionais, página Controles): ARMA 1 a ARMA 6, no alto, escolhem
   direto a pistola, o fuzil, a submetralhadora, a metralhadora, a granada ou a arma pesada
   (bazuca), como as teclas 1 a 6 do PC.
 - **Teclado:** o botão na borda esquerda abre o teclado do Android (ele se afasta da câmera
@@ -315,8 +333,8 @@ ignora toques, então um toque sem querer não faz nada).
   quanto os controles aparecem (50% a 300%). **Oculte** qualquer botão que você não usa
   (no editor, botões apagados estão ocultos: escolha um e toque em **Mostrar**), inclusive os
   de teclado e de console, que também podem mudar de lugar. Os botões de **inclinar para a
-  esquerda** e **para a direita** estão lá, à direita do analógico, ocultos até você mostrá-los (os dois aparecem juntos). 🆕 Andar,
-  guardar e soltar também, ocultos no começo. 🆕 **Duplicar** cria mais um do botão escolhido
+  esquerda** e **para a direita** estão lá, à direita do analógico, ocultos até você mostrá-los (os dois aparecem juntos). Andar,
+  guardar e soltar também, ocultos no começo. **Duplicar** cria mais um do botão escolhido
   (atirar dos dois lados, por exemplo), até quatro; **Remover** tira uma cópia. Arraste o painel do
   editor pelo título para alcançar o que está embaixo dele. Padrão volta tudo ao original.
 

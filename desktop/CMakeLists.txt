@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(openmohaa_launcher C)
 
-set(MOHAA_VERSION "1.0.0" CACHE STRING "The launcher's version, shown in its footer")
+set(MOHAA_VERSION "2.4.0" CACHE STRING "The launcher's version, shown in its footer")
 set(CMAKE_C_STANDARD 11)
 
 include(FetchContent)

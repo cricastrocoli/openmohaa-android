@@ -66,10 +66,12 @@ faded = Image.new("RGBA", m.size)
 faded = Image.blend(faded, m, 0.18)
 img.alpha_composite(faded, (1180, -140))
 img.convert("RGB").save(os.path.join(OUT, "hero.png"))
-# Logo 800x300, transparent
-img = Image.new("RGBA", (800, 300), (0, 0, 0, 0))
-medal(img, 120, 150, 210)
+# Logo, transparent, 300 high and as wide as the medal and title need (the title used to run
+# past an 800 wide picture, and Steam showed it cut)
 f = ImageFont.truetype(BOLD, 100)
+title_w = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength("OpenMoHAA", font=f)
+img = Image.new("RGBA", (int(250 + title_w + 20), 300), (0, 0, 0, 0))
+medal(img, 120, 150, 210)
 ImageDraw.Draw(img).text((250, 70), "OpenMoHAA", font=f, fill=INK)
 img.save(os.path.join(OUT, "logo.png"))
 # Icon 256x256

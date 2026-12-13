@@ -14,14 +14,21 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.3.
+🆕 marks what's new in 2.4.
 
-- 🆕 **Rumble**: the controller rumbles when you fire, get hit or something explodes nearby
+- 🆕 **Steam Deck**: there's now a Steam Deck edition, with gyro aiming, the trackpad as a
+  mouse, the back buttons and Add to Steam:
+  [OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck).
+- 🆕 **Quick save and quick load buttons**: give them any button on the Controls page,
+  including the extra **C** and **Z** buttons of the Retroid Pocket 6 and Pocket Nova.
+- 🆕 **Gyro only while a button is held** (LT, say, to aim down the sights), or always.
+- 🆕 **Rumble on the mounted and truck machine guns**, and smoother gyro aiming.
+- **Rumble** (2.3): the controller rumbles when you fire, get hit or something explodes nearby
   (with touch controls, the device does). Light, strong or off.
-- 🆕 **More touch buttons**: walk, holster, drop the weapon and WEAPON 6 (heavy weapons, such
+- **More touch buttons** (2.3): walk, holster, drop the weapon and WEAPON 6 (heavy weapons, such
   as the bazooka); and **Duplicate** in the layout editor, for a second fire button on the
   other side, say.
-- 🆕 **Mods made of several .pk3 files**, from one .zip, are one mod: switched on and off
+- **Mods made of several .pk3 files** (2.3), from one .zip, are one mod: switched on and off
   and removed together.
 - **Touch controls your way**: move and resize every button, and set how visible they
   are, in a layout editor. A new default layout keeps the lower right free for turning the
@@ -215,6 +222,7 @@ Defaults (every button can be changed on the **Controls** page):
 | Start | Menu |
 | Select | Objectives |
 | Select + LB / Select + RB | Quick save / quick load |
+| 🆕 Your choice (none by default) | Quick save / quick load, on their own buttons |
 | Select + Start | On-screen keyboard (open / close) |
 | Android Back button | Menu |
 
@@ -225,8 +233,16 @@ Allied Assault has no leaning in its campaign, as on a PC (only in multiplayer);
 **Lean in the Allied Assault campaign** on the Controls page to lean there too. In Spearhead
 and Breakthrough you lean only while standing still.
 
-🆕 **Rumble** (Controls page): **Light** (default), **Strong** or **Off**. The controller rumbles
-when you fire (rockets hardest, machine guns lightly), get hit (more for a harder hit) or
+🆕 **Quick save** and **quick load** are on the Controls page too, with no button to start
+with: give them any button, such as the extra **C** and **Z** buttons of the Retroid Pocket 6
+(at the back) and Pocket Nova (on top).
+
+🆕 **Gyro aiming on**: always, or only while a controller button is held (LT, RT, LB, RB, L3,
+R3, C or Z). The button keeps its own action too: with LT, the gyro aims while you aim down the
+sights.
+
+**Rumble** (Controls page): **Light** (default), **Strong** or **Off**. The controller rumbles
+when you fire (rockets hardest, machine guns lightly, 🆕 mounted and truck guns too), get hit (more for a harder hit) or
 something explodes nearby. With touch controls, the device rumbles instead. The PC game has no
 rumble.
 
@@ -242,9 +258,9 @@ the D-pad works as the arrow keys. After a level loads, the pointer is already o
   (`global/`, `textures/`, `sound/`…). Zips laid out as `MyMod/main/…` work too: the launcher
   sorts the folders out, and each expansion's part (`mainta/`, `maintt/`) goes to the right
   game.
-- Switch each mod on and off (A) or remove it (Y). 🆕 A mod made of several `.pk3` files,
+- Switch each mod on and off (A) or remove it (Y). A mod made of several `.pk3` files,
   imported from one `.zip`, is listed once and switched and removed as a whole.
-- 🆕 A `.zip` Android can't open (some use Deflate64 compression) gets a message saying so:
+- A `.zip` Android can't open (some use Deflate64 compression) gets a message saying so:
   extract it on a computer and import its `.pk3` files instead.
 - Mods load over the game's files, in alphabetical order.
 
@@ -282,10 +298,10 @@ ignores touches, so a stray touch does nothing).
 - **Buttons:** fire and aim (held), reload, jump, crouch, use, weapon (which also picks
   the grenade), item, menu and scores (held, like Tab on a PC). By default they're up
   the right side, leaving the lower right free for turning the view. Quick taps in a row
-  all count, so the weapon button can skip through several weapons. 🆕 Optional (show them in
+  all count, so the weapon button can skip through several weapons. Optional (show them in
   the layout editor): **walk** (on / off, as R3 on a controller), **holster** (for the
   missions where you show your papers) and **drop** the weapon (multiplayer).
-- **Weapon buttons** (optional, Controls page): WEAPON 1 to 🆕 WEAPON 6 at the top pick the
+- **Weapon buttons** (optional, Controls page): WEAPON 1 to WEAPON 6 at the top pick the
   pistol, rifle, submachine gun, machine gun, grenade or heavy weapon (bazooka) directly, like
   the 1 to 6 keys on a PC.
   Fire, aim and jump act as soon as they are touched; the others act on a tap, and a drag
@@ -301,7 +317,7 @@ ignores touches, so a stray touch does nothing).
   are (50% to 300%). **Hide** any button you don't use (faded buttons in the editor are
   hidden: pick one and tap **Show**), including the keyboard and console buttons, which can be
   moved too. **Lean left** and **lean right** buttons are there, right of the stick, hidden until you show them (the pair comes together).
-  🆕 Walk, holster and drop are there too, hidden to start with. 🆕 **Duplicate** adds a second
+  Walk, holster and drop are there too, hidden to start with. **Duplicate** adds a second
   one of the picked button (fire on both sides, say), up to four; **Remove** takes a copy away.
   Drag the editor's panel by its title to reach what's under it. Default puts everything back.
 

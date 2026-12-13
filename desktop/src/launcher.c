@@ -35,7 +35,10 @@
 // ---- Options (launcher.txt: "name value" lines) --------------------------------------------
 
 static const int kResolutions[] = {0, 720, 600, 540};
-static const int kFrameRates[] = {30, 60, 90, 120, 0};
+static const int kFrameRates[] = {30, 60, 90, 120, 0, -1};  // 0: unlimited, -1: the screen's
+#define FPS_AUTO 5
+static const int kMouseSpeeds[] = {50, 75, 100, 125, 150, 200, 250, 300, 400};
+#define MOUSE_DEFAULT 2
 static const int kAimSpeeds[] = {50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150};
 static const int kBrightness[] = {80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200};
 static const int kHudSizes[] = {100, 125, 150};
@@ -61,33 +64,39 @@ static const char* const kGraphics[][13] = {
 };
 
 // The game's actions (as android_input.cpp names them in rp_map) and their default buttons.
-#define NACTIONS 16
+#define NACTIONS 18
 static const char* const kActions[NACTIONS] = {"fire", "altfire", "jump", "use", "reload", "item",
-  "prevweapon", "nextweapon", "crouch", "walk", "grenade", "holster", "leanleft", "leanright", "menu", "objectives"};
+  "prevweapon", "nextweapon", "crouch", "walk", "grenade", "holster", "leanleft", "leanright", "menu", "objectives",
+  "quicksave", "quickload"};
 static const int kActionLabels[NACTIONS] = {S_act_fire, S_act_altfire, S_act_jump, S_act_use, S_act_reload,
   S_act_item, S_act_prevweapon, S_act_nextweapon, S_act_crouch, S_act_walk, S_act_grenade, S_act_holster,
-  S_act_leanleft, S_act_leanright, S_act_menu, S_act_objectives};
-#define NBUTTONS 16
+  S_act_leanleft, S_act_leanright, S_act_menu, S_act_objectives, S_act_quicksave, S_act_quickload};
+// The back buttons are 16-19; NONE (no button) is last.
+#define NBUTTONS 21
+#define B_NONE 20
 static const char* const kButtons[NBUTTONS] = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3",
-  "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK"};
+  "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK", "L4", "R4", "L5", "R5", "NONE"};
 // Shown with the Deck's names.
 static const char* const kButtonLabels[NBUTTONS] = {"A", "B", "X", "Y", "L1", "R1", "L2", "R2", "L3", "R3",
-  "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →", "Start (☰)", "Select"};
-static const int kDefaultButtons[NACTIONS] = {7, 6, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15};
+  "D-pad ↑", "D-pad ↓", "D-pad ←", "D-pad →", "Start (☰)", "Select", "L4", "R4", "L5", "R5", "—"};
+static const int kDefaultButtons[NACTIONS] = {7, 6, 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, B_NONE, B_NONE};
+// "Gyro active": always, with a finger on the right trackpad, or while one of these is held.
+#define NGYROHOLD 8
+static const int kGyroHold[NGYROHOLD] = {6, 7, 4, 5, 16, 17, 18, 19};  // L2 R2 L1 R1 L4 R4 L5 R5
 
 typedef struct { char key[32]; int value; } Setting;
 
-typedef enum { P_HOME, P_SETTINGS, P_CONTROLS, P_FILES, P_MODS, P_BRIGHTNESS } Page;
+typedef enum { P_HOME, P_SETTINGS, P_CONTROLS, P_FILES, P_MODS, P_BRIGHTNESS, P_UPDATE } Page;
 
-enum { H_CHIP0, H_PLAY = H_CHIP0 + GD_GAMES, H_SETTINGS, H_CONTROLS, H_FILES, H_MODS, H_GITHUB, H_YOUTUBE, H_COUNT };
+enum { H_CHIP0, H_PLAY = H_CHIP0 + GD_GAMES, H_SETTINGS, H_CONTROLS, H_FILES, H_MODS, H_GITHUB, H_YOUTUBE, H_UPDATE, H_COUNT };
 
 // Row ids on the list pages.
 enum {
   R_NONE = 1000, R_STEAM, R_GAME, R_FULLSCREEN, R_RESOLUTION, R_ASPECT, R_GRAPHICS, R_BRIGHTNESS, R_FPS, R_HUD,
-  R_AIMASSIST, R_AIM, R_INVERT, R_GARAND, R_LANGUAGE,
+  R_AIMASSIST, R_AIM, R_MOUSE, R_INVERT, R_GARAND, R_LANGUAGE,
   R_LEAN, R_CAMPAIGN_LEAN, R_RUMBLE, R_RESET, R_GYRO, R_GYRO_WHEN, R_TRACKPAD, R_TRACKBALL,
   R_STATUS, R_INSTALL_PICK, R_COPY_PICK, R_SAVES_IMPORT, R_SAVES_EXPORT, R_OPEN_FOLDER,
-  R_MODS_IMPORT, R_BRIGHT_SLIDER,
+  R_MODS_IMPORT, R_BRIGHT_SLIDER, R_SHORTCUT, R_UPDATE_NOW, R_UPDATE_LATER,
   R_ACTION = 2000,   // + the action
   R_INSTALL = 3000,  // + the installer found
   R_COPY = 3100,     // + the folder found
@@ -130,9 +139,11 @@ static struct {
   bool usingPad;
   bool keyboardUsed;
   bool gameMode;      // Steam's Game Mode (gamescope): always fullscreen, no file dialogs
-  int screenW, screenH;
+  int screenW, screenH;  // the screen's real pixels (not the scaled desktop's size)
   float refresh;
+  float scale;           // the desktop's scaling (KDE at 135%: 1.35), 1 if none
   // Steam
+  int shortcutState;  // the desktop shortcut: 0 none, 1 made (pointing here)
   bool steamShown;
   int steamState;
   char exe[1024];     // the program Steam is to start: the AppImage
@@ -212,7 +223,9 @@ static void loadSettings(void) {
   // screen's (60 on the Deck's LCD, 90 on the OLED); graphics start at very high (the Deck
   // runs it easily), the language at Steam's (or the system's).
   if(!has("aspect")) put("aspect", L.screenW * 3 <= L.screenH * 4 ? 2 : 0);
-  if(!has("fps")) put("fps", L.refresh >= 89 ? 2 : 1);
+  // The frame rate follows the screen by itself (an external monitor at 120 Hz, say). Earlier
+  // versions saved the screen's rate on the first run: that becomes Auto once.
+  if(!has("fps") || !has("fps_auto")) { put("fps", FPS_AUTO); put("fps_auto", 1); }
   if(!has("graphics")) put("graphics", 4);
   if(!has("language")) {
     int n = 0;
@@ -229,6 +242,8 @@ static void loadSettings(void) {
   if(!has("rumble")) put("rumble", 1);
   if(!has("fullscreen")) put("fullscreen", 1);
   if(!has("gyro")) put("gyro", 2);       // medium
+  // "Gyro active" was a switch (gyro_touch); now 0 always, 1 finger on the trackpad, 2+ a button.
+  if(!has("gyro_when")) put("gyro_when", on("gyro_touch") ? 1 : 0);
   // ("trackpad" was another scale: its 50% is now 100%.)
   if(!has("trackpad_speed")) put("trackpad_speed", TRACKPAD_DEFAULT);
   if(!has("trackball")) put("trackball", 1);
@@ -244,7 +259,7 @@ static int buttonOf(int action) {
 // Puts a button on an action; the action that had it gets this one's old button (a swap).
 static void setButton(int action, int button) {
   int old = buttonOf(action);
-  for(int i = 0; i < NACTIONS; i++) {
+  for(int i = 0; i < NACTIONS && button != B_NONE; i++) {
     if(i == action || buttonOf(i) != button) continue;
     char key[48];
     SDL_snprintf(key, sizeof(key), "btn_%s", kActions[i]);
@@ -453,6 +468,432 @@ static void steamCheck(void) {
   if(L.steamState == TG_STEAM_MOVED) steamAdd(true);
 }
 
+// ---- Desktop shortcut --------------------------------------------------------------------
+//
+// An icon on the desktop (Desktop Mode) and an entry in the app menu (Games), both starting this
+// AppImage. Named after the app's id, so KDE shows the window with that icon too.
+#define SHORTCUT_NAME "io.github.cricastrocoli.openmohaa.desktop"
+
+static void dataHome(char* out, size_t size) {
+  const char* x = SDL_getenv("XDG_DATA_HOME");
+  if(x && x[0]) SDL_strlcpy(out, x, size);
+  else SDL_snprintf(out, size, "%s/.local/share", SDL_getenv("HOME") ? SDL_getenv("HOME") : "");
+}
+
+// The desktop folder: XDG_DESKTOP_DIR in ~/.config/user-dirs.dirs, else ~/Desktop.
+static void desktopDir(char* out, size_t size) {
+  const char* home = SDL_getenv("HOME") ? SDL_getenv("HOME") : "";
+  SDL_snprintf(out, size, "%s/Desktop", home);
+  char path[1100];
+  SDL_snprintf(path, sizeof(path), "%s/.config/user-dirs.dirs", home);
+  FILE* f = fopen(path, "r");
+  if(!f) return;
+  char line[1200];
+  while(fgets(line, sizeof(line), f)) {
+    char* v = strstr(line, "XDG_DESKTOP_DIR=\"");
+    if(v != line) continue;
+    v += strlen("XDG_DESKTOP_DIR=\"");
+    char* end = strchr(v, '"');
+    if(!end) break;
+    *end = 0;
+    if(strncmp(v, "$HOME", 5) == 0) SDL_snprintf(out, size, "%s%s", home, v + 5);
+    else SDL_strlcpy(out, v, size);
+    break;
+  }
+  fclose(f);
+}
+
+// The Exec line: the path in quotes, escaped as desktop files want.
+static void execLine(char* out, size_t size) {
+  size_t n = 0;
+  out[n++] = '"';
+  for(const char* c = L.exe; *c && n + 4 < size; c++) {
+    if(*c == '"' || *c == '`' || *c == '$') { out[n++] = '\\'; out[n++] = '\\'; }
+    else if(*c == '\\') { out[n++] = '\\'; out[n++] = '\\'; out[n++] = '\\'; }
+    out[n++] = *c;
+  }
+  out[n++] = '"';
+  out[n] = 0;
+}
+
+static bool writeText(const char* path, const char* text, mode_t mode) {
+  char tmp[1200];
+  SDL_snprintf(tmp, sizeof(tmp), "%s.new", path);
+  FILE* f = fopen(tmp, "w");
+  if(!f) return false;
+  bool ok = fputs(text, f) >= 0;
+  ok = fclose(f) == 0 && ok;
+  if(ok) chmod(tmp, mode);
+  if(ok) ok = rename(tmp, path) == 0;
+  if(!ok) remove(tmp);
+  return ok;
+}
+
+static bool shortcutMake(void) {
+  char data[1100], dir[1200], icon[1200], entry[3000], ex[2200], path[1300];
+  dataHome(data, sizeof(data));
+  // The icon, copied out of the AppImage (gone when it isn't running).
+  SDL_snprintf(dir, sizeof(dir), "%s/icons/hicolor/256x256/apps", data);
+  SDL_CreateDirectory(dir);
+  SDL_snprintf(icon, sizeof(icon), "%s/io.github.cricastrocoli.openmohaa.png", dir);
+  char art[1100];
+  artDir(art, sizeof(art));
+  SDL_strlcat(art, "icon.png", sizeof(art));
+  if(!SDL_CopyFile(art, icon)) return false;
+  execLine(ex, sizeof(ex));
+  SDL_snprintf(entry, sizeof(entry),
+               "[Desktop Entry]\nType=Application\nName=OpenMoHAA\n"
+               "Comment=Medal of Honor: Allied Assault, Spearhead and Breakthrough\n"
+               "Exec=%s\nIcon=%s\nCategories=Game;\nTerminal=false\n"
+               "StartupWMClass=io.github.cricastrocoli.openmohaa\n",
+               ex, icon);
+  SDL_snprintf(dir, sizeof(dir), "%s/applications", data);
+  SDL_CreateDirectory(dir);
+  SDL_snprintf(path, sizeof(path), "%s/" SHORTCUT_NAME, dir);
+  if(!writeText(path, entry, 0755)) return false;
+  // On the desktop: executable, so KDE trusts it.
+  desktopDir(dir, sizeof(dir));
+  SDL_CreateDirectory(dir);
+  SDL_snprintf(path, sizeof(path), "%s/OpenMoHAA.desktop", dir);
+  if(!writeText(path, entry, 0755)) return false;
+  L.shortcutState = 1;
+  return true;
+}
+
+// At start: whether the shortcut exists, and pointing it here again if the AppImage moved.
+static void shortcutCheck(void) {
+  char data[1100], path[1300], ex[2200];
+  dataHome(data, sizeof(data));
+  SDL_snprintf(path, sizeof(path), "%s/applications/" SHORTCUT_NAME, data);
+  char* text = (char*) SDL_LoadFile(path, NULL);
+  L.shortcutState = 0;
+  if(!text) return;
+  execLine(ex, sizeof(ex));
+  char want[2300];
+  SDL_snprintf(want, sizeof(want), "Exec=%s\n", ex);
+  bool here = strstr(text, want) != NULL;
+  SDL_free(text);
+  if(here) L.shortcutState = 1;
+  else if(SDL_getenv("APPIMAGE")) shortcutMake();
+}
+
+static UiRow* noteRow(const char* text, float size, UiColor c);
+
+// ---- Updates -------------------------------------------------------------------------------
+//
+// As on Android (UpdateCheck.java): at most once a day the launcher asks GitHub for the Deck
+// edition's latest release (only GitHub's public release information; nothing about the Deck
+// or the player is sent). When it is newer, the home page offers it: its notes, then the new
+// AppImage is downloaded next to this one, checked, put in its place (the same path, so Steam's
+// shortcut and the desktop's keep working) and started. curl, which SteamOS has, does the
+// downloading. MOHAA_UPDATE_API=url: another release (a file:// one, for testing).
+#define UPDATE_API "https://api.github.com/repos/cricastrocoli/openmohaa-steamdeck/releases/latest"
+#define UPDATE_PAGE "https://github.com/cricastrocoli/openmohaa-steamdeck/releases/tag/"
+#define UPDATE_AGENT "OpenMoHAA-SteamDeck"
+
+enum { UP_IDLE, UP_DOWNLOADING, UP_FAILED, UP_READY };
+static struct {
+  bool on;                  // running as an AppImage, which can update
+  char tag[40], url[1024];  // the latest release's tag and AppImage address
+  long long size;           // and the AppImage's size in bytes
+  char* notes;              // and its notes (Markdown)
+  bool available;           // newer than this one
+  SDL_AtomicInt fetched;    // the check's thread found a release (into the fields below)
+  char ftag[40], furl[1024];
+  long long fsize;
+  char* fnotes;
+  SDL_AtomicInt state;      // UP_*
+  char tmp[1100];           // the download, next to the AppImage
+  int argc;
+  char** argv;
+} U;
+
+static void updateCachePath(char* out, size_t size) { SDL_snprintf(out, size, "%s/update.txt", gd_root()); }
+
+// "2.10.0" > "2.9.1": by number, part by part ("v" in front ignored).
+static bool versionNewer(const char* tag, const char* current) {
+  if(*tag == 'v') tag++;
+  if(*current == 'v') current++;
+  for(int i = 0; i < 4; i++) {
+    long a = strtol(tag, (char**) &tag, 10), b = strtol(current, (char**) &current, 10);
+    if(a != b) return a > b;
+    if(*tag == '.') tag++;
+    if(*current == '.') current++;
+  }
+  return false;
+}
+
+// JSON, just enough for GitHub's release: the value after "key": (from p on).
+static const char* jsonValue(const char* p, const char* key) {
+  char k[64];
+  SDL_snprintf(k, sizeof(k), "\"%s\"", key);
+  const char* at = strstr(p, k);
+  if(!at) return NULL;
+  at += strlen(k);
+  while(*at == ' ' || *at == ':' || *at == '\n' || *at == '\r' || *at == '\t') at++;
+  return at;
+}
+
+static void utf8(char** o, unsigned c) {
+  if(c < 0x80) *(*o)++ = (char) c;
+  else if(c < 0x800) { *(*o)++ = (char) (0xC0 | c >> 6); *(*o)++ = (char) (0x80 | (c & 0x3F)); }
+  else if(c < 0x10000) { *(*o)++ = (char) (0xE0 | c >> 12); *(*o)++ = (char) (0x80 | (c >> 6 & 0x3F)); *(*o)++ = (char) (0x80 | (c & 0x3F)); }
+  else { *(*o)++ = (char) (0xF0 | c >> 18); *(*o)++ = (char) (0x80 | (c >> 12 & 0x3F)); *(*o)++ = (char) (0x80 | (c >> 6 & 0x3F)); *(*o)++ = (char) (0x80 | (c & 0x3F)); }
+}
+
+// A string value (p at its opening quote), decoded into a new buffer (SDL_free it), or NULL.
+static char* jsonString(const char* p) {
+  if(!p || *p != '"') return NULL;
+  p++;
+  char* out = SDL_malloc(strlen(p) + 1);
+  char* o = out;
+  while(*p && *p != '"') {
+    if(*p != '\\') { *o++ = *p++; continue; }
+    p++;
+    switch(*p) {
+      case 'n': *o++ = '\n'; break;
+      case 't': *o++ = '\t'; break;
+      case 'r': break;
+      case 'b': case 'f': break;
+      case 'u': {
+        unsigned c = (unsigned) strtoul((char[5]) {p[1], p[2], p[3], p[4], 0}, NULL, 16);
+        p += 4;
+        if(c >= 0xD800 && c < 0xDC00 && p[1] == '\\' && p[2] == 'u') {
+          unsigned lo = (unsigned) strtoul((char[5]) {p[3], p[4], p[5], p[6], 0}, NULL, 16);
+          c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
+          p += 6;
+        }
+        utf8(&o, c);
+        break;
+      }
+      case 0: p--; break;
+      default: *o++ = *p; break;  // \" \\ \/
+    }
+    p++;
+  }
+  *o = 0;
+  return out;
+}
+
+// curl, outside the AppImage's libraries. out: its output (SDL_free it), else NULL.
+static bool runCurl(const char** args, char** out) {
+  SDL_Environment* env = SDL_CreateEnvironment(true);
+  SDL_UnsetEnvironmentVariable(env, "LD_LIBRARY_PATH");
+  SDL_UnsetEnvironmentVariable(env, "LD_PRELOAD");
+  SDL_PropertiesID p = SDL_CreateProperties();
+  SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*) args);
+  SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
+  SDL_SetNumberProperty(p, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
+  SDL_SetNumberProperty(p, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, out ? SDL_PROCESS_STDIO_APP : SDL_PROCESS_STDIO_NULL);
+  SDL_SetNumberProperty(p, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_NULL);
+  SDL_Process* proc = SDL_CreateProcessWithProperties(p);
+  SDL_DestroyProperties(p);
+  SDL_DestroyEnvironment(env);
+  if(out) *out = NULL;
+  if(!proc) return false;
+  int code = -1;
+  if(out) {
+    *out = SDL_ReadProcess(proc, NULL, &code);
+  } else {
+    SDL_WaitProcess(proc, true, &code);
+  }
+  SDL_DestroyProcess(proc);
+  if(code != 0 && out) { SDL_free(*out); *out = NULL; }
+  return code == 0;
+}
+
+static void updateSet(const char* tag, const char* url, long long size, const char* notes) {
+  SDL_strlcpy(U.tag, tag, sizeof(U.tag));
+  SDL_strlcpy(U.url, url, sizeof(U.url));
+  U.size = size;
+  SDL_free(U.notes);
+  U.notes = SDL_strdup(notes ? notes : "");
+  U.available = U.on && U.url[0] && versionNewer(U.tag, MOHAA_VERSION);
+}
+
+// The last check's result, saved: "checked <time>", tag, url, size, then the notes after "---".
+static long long updateLoad(void) {
+  char path[1200];
+  updateCachePath(path, sizeof(path));
+  char* text = (char*) SDL_LoadFile(path, NULL);
+  if(!text) return 0;
+  long long checked = 0, size = 0;
+  char tag[40] = "", url[1024] = "";
+  char* notes = strstr(text, "\n---\n");
+  if(notes) { *notes = 0; notes += 5; }
+  for(char* line = text; line && *line;) {
+    char* next = strchr(line, '\n');
+    if(next) *next++ = 0;
+    if(strncmp(line, "checked ", 8) == 0) checked = SDL_strtoll(line + 8, NULL, 10);
+    else if(strncmp(line, "tag ", 4) == 0) SDL_strlcpy(tag, line + 4, sizeof(tag));
+    else if(strncmp(line, "url ", 4) == 0) SDL_strlcpy(url, line + 4, sizeof(url));
+    else if(strncmp(line, "size ", 5) == 0) size = SDL_strtoll(line + 5, NULL, 10);
+    line = next;
+  }
+  if(tag[0]) updateSet(tag, url, size, notes);
+  SDL_free(text);
+  return checked;
+}
+
+static int SDLCALL updateCheckThread(void* data) {
+  const char* api = (const char*) data;
+  const char* args[] = {"curl", "-fsSL", "--max-time", "15", "-A", UPDATE_AGENT, "-H", "Accept: application/vnd.github+json", api, NULL};
+  char* json = NULL;
+  if(!runCurl(args, &json) || !json) return 0;
+  char* tag = jsonString(jsonValue(json, "tag_name"));
+  char* notes = jsonString(jsonValue(json, "body"));
+  // The AppImage among the assets, and its size (given before its address).
+  char* url = NULL;
+  long long size = 0;
+  for(const char* p = json; (p = jsonValue(p, "browser_download_url"));) {
+    char* u = jsonString(p);
+    size_t n = u ? strlen(u) : 0;
+    if(n > 9 && strcmp(u + n - 9, ".AppImage") == 0) {
+      for(const char* s = json; (s = strstr(s, "\"size\"")) && s < p; s++) size = SDL_strtoll(jsonValue(s, "size"), NULL, 10);
+      url = u;
+      break;
+    }
+    SDL_free(u);
+  }
+  if(tag) {
+    char path[1200];
+    updateCachePath(path, sizeof(path));
+    FILE* f = fopen(path, "w");
+    if(f) {
+      fprintf(f, "checked %lld\ntag %s\nurl %s\nsize %lld\n---\n%s", (long long) time(NULL), tag, url ? url : "", size,
+              notes ? notes : "");
+      fclose(f);
+    }
+    SDL_strlcpy(U.ftag, tag, sizeof(U.ftag));
+    SDL_strlcpy(U.furl, url ? url : "", sizeof(U.furl));
+    U.fsize = size;
+    U.fnotes = notes;
+    notes = NULL;
+    SDL_SetAtomicInt(&U.fetched, 1);
+  }
+  SDL_free(tag);
+  SDL_free(url);
+  SDL_free(notes);
+  SDL_free(json);
+  return 0;
+}
+
+static void updatePoll(void);
+
+static void updateStart(int argc, char** argv) {
+  U.argc = argc;
+  U.argv = argv;
+  const char* api = SDL_getenv("MOHAA_UPDATE_API");
+  U.on = (SDL_getenv("APPIMAGE") && !testRun) || api;
+  if(!U.on) return;
+  long long checked = updateLoad();
+  if(!api && time(NULL) - checked < 24 * 60 * 60 && checked <= time(NULL)) return;
+  if(testRun) { updateCheckThread((void*) api); updatePoll(); return; }  // a picture: right away
+  SDL_Thread* t = SDL_CreateThread(updateCheckThread, "update check", (void*) (api ? api : UPDATE_API));
+  if(t) SDL_DetachThread(t);
+}
+
+static void showUpdatePage(void);
+
+// Once a frame: a check that has just finished.
+static void updatePoll(void) {
+  if(SDL_GetAtomicInt(&U.fetched) != 1) return;
+  SDL_SetAtomicInt(&U.fetched, 2);
+  updateSet(U.ftag, U.furl, U.fsize, U.fnotes);
+  SDL_free(U.fnotes);
+  U.fnotes = NULL;
+  if(U.available && SDL_getenv("MOHAA_UPDATE_START")) showUpdatePage();
+}
+
+// Whether the file is an AppImage (ELF, with "AI" and type 2 in its header) of the right size.
+static bool looksLikeAppImage(const char* path, long long size) {
+  struct stat st;
+  if(stat(path, &st) != 0 || (size > 0 && st.st_size != size) || st.st_size < 1024 * 1024) return false;
+  unsigned char h[11] = {0};
+  FILE* f = fopen(path, "rb");
+  if(!f) return false;
+  size_t n = fread(h, 1, sizeof(h), f);
+  fclose(f);
+  return n == sizeof(h) && memcmp(h, "\x7f" "ELF", 4) == 0 && h[8] == 'A' && h[9] == 'I' && h[10] == 2;
+}
+
+static int SDLCALL updateDownloadThread(void* data) {
+  (void) data;
+  remove(U.tmp);
+  const char* args[] = {"curl", "-fsSL", "--max-time", "1200", "-A", UPDATE_AGENT, "-o", U.tmp, U.url, NULL};
+  bool ok = runCurl(args, NULL) && looksLikeAppImage(U.tmp, U.size);
+  if(ok) ok = chmod(U.tmp, 0755) == 0 && rename(U.tmp, L.exe) == 0;
+  if(!ok) remove(U.tmp);
+  SDL_SetAtomicInt(&U.state, ok ? UP_READY : UP_FAILED);
+  return 0;
+}
+
+static void updateDownload(void) {
+  if(SDL_GetAtomicInt(&U.state) == UP_DOWNLOADING) return;
+  SDL_snprintf(U.tmp, sizeof(U.tmp), "%s.update", L.exe);
+  char dir[1100];
+  SDL_strlcpy(dir, L.exe, sizeof(dir));
+  char* slash = strrchr(dir, '/');
+  if(slash) *slash = 0;
+  SDL_Thread* t = NULL;
+  if(access(dir, W_OK) == 0) {
+    SDL_SetAtomicInt(&U.state, UP_DOWNLOADING);
+    t = SDL_CreateThread(updateDownloadThread, "update download", NULL);
+  }
+  if(t) {
+    SDL_DetachThread(t);
+  } else {
+    // Can't replace it here: its page, to download by hand.
+    SDL_SetAtomicInt(&U.state, UP_FAILED);
+  }
+}
+
+// The download's progress, 0-100 (from the file's size so far).
+static int updatePercent(void) {
+  struct stat st;
+  if(U.size <= 0 || stat(U.tmp, &st) != 0) return 0;
+  return (int) SDL_min(100, st.st_size * 100 / U.size);
+}
+
+// The notes in the launcher's language (English, then Portuguese after "**Português:**"): the
+// bullets only, as plain text (no ** marks, links as their words).
+static char upLines[24][1200];
+
+static void updateNotesRows(void) {
+  if(!U.notes || !U.notes[0]) return;
+  int count = 0;
+  char* body = SDL_strdup(U.notes);
+  char* pt = strstr(body, "**Português:**");
+  char* text = body;
+  if(pt) {
+    if(on("language")) text = pt + strlen("**Português:**");
+    else *pt = 0;
+  }
+  for(char* line = text; line && *line;) {
+    char* next = strchr(line, '\n');
+    if(next) *next++ = 0;
+    while(*line == ' ' || *line == '\r') line++;
+    if((line[0] == '-' || line[0] == '*') && line[1] == ' ' && count < 24) {
+      char* clean = upLines[count++];
+      size_t n = 0;
+      clean[n++] = '\xe2'; clean[n++] = '\x80'; clean[n++] = '\xa2'; clean[n++] = ' ';  // •
+      for(const char* c = line + 2; *c && n + 2 < sizeof(upLines[0]); c++) {
+        if(*c == '*' || *c == '`' || *c == '\r') continue;
+        if(*c == '[') continue;
+        if(*c == ']' && c[1] == '(') {  // [words](address): the words
+          const char* end = strchr(c, ')');
+          if(end) { c = end; continue; }
+        }
+        clean[n++] = *c;
+      }
+      clean[n] = 0;
+      noteRow(clean, 15, UI_INK);
+    }
+    line = next;
+  }
+  SDL_free(body);
+}
+
 // ---- File dialogs --------------------------------------------------------------------------
 
 static void SDLCALL onPicked(void* user, const char* const* files, int filter) {
@@ -605,13 +1046,40 @@ static void handlePicked(void) {
 // ---- Playing -------------------------------------------------------------------------------
 
 static void arg(const char** a, int* n, const char* name, const char* value) {
-  static char store[96][300];
+  static char store[96][700];  // rp_map is the longest
   static int used;
   if(*n == 0) used = 0;
   a[(*n)++] = "+set";
   a[(*n)++] = name;
   SDL_strlcpy(store[used], value, sizeof(store[0]));
   a[(*n)++] = store[used++];
+}
+
+// The screen the launcher is on (the first one before its window opens): its size in real
+// pixels and its refresh rate. On a scaled desktop SDL gives the scaled size (1423x800 for
+// 1920x1080 at 135%) and the pixel density that undoes it.
+static void readScreen(void) {
+  SDL_DisplayID d = L.window ? SDL_GetDisplayForWindow(L.window) : 0;
+  if(!d) d = SDL_GetPrimaryDisplay();
+  const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(d);
+  float density = mode && mode->pixel_density > 0 ? mode->pixel_density : 1.0f;
+  L.screenW = mode && mode->w > 0 ? (int) SDL_roundf(mode->w * density) : 1280;
+  L.screenH = mode && mode->h > 0 ? (int) SDL_roundf(mode->h * density) : 800;
+  L.refresh = mode && mode->refresh_rate > 0 ? mode->refresh_rate : 60;
+  L.scale = density;
+  if(SDL_getenv("MOHAA_SCREEN")) sscanf(SDL_getenv("MOHAA_SCREEN"), "%dx%d", &L.screenW, &L.screenH);
+  // The Deck's panel is a portrait one turned sideways: the game always runs in landscape.
+  if(L.screenH > L.screenW) { int t = L.screenW; L.screenW = L.screenH; L.screenH = t; }
+}
+
+// Desktop Mode with the screen scaled (and the launcher on Wayland, which tells the scale).
+static bool scaledDesktop(void) {
+  return !L.gameMode && L.scale > 1.01f;
+}
+
+static int frameRate(void) {
+  int f = kFrameRates[clampi(get("fps", FPS_AUTO), (int) SDL_arraysize(kFrameRates))];
+  return f < 0 ? (int) SDL_roundf(L.refresh) : f;
 }
 
 static void renderSize(int* w, int* h) {
@@ -755,9 +1223,10 @@ static void play(void) {
   arg(a, &n, "fs_homepath", gd_home_dir());
   bool full = L.gameMode || on("fullscreen");
   int w, h;
+  readScreen();  // the screen the launcher is on now
   renderSize(&w, &h);
   arg(a, &n, "r_fullscreen", full ? "1" : "0");
-  if(full && w == L.screenW && h == L.screenH) {
+  if(full && w == L.screenW && h == L.screenH && !scaledDesktop()) {
     arg(a, &n, "r_mode", "-2");  // the screen's own size
   } else {
     if(!full && w == L.screenW && h == L.screenH) { w = L.screenW * 3 / 4 & ~1; h = L.screenH * 3 / 4 & ~1; }
@@ -773,7 +1242,7 @@ static void play(void) {
   arg(a, &n, "rp_menu43", get("aspect", 0) == 1 ? "1" : "0");
   SDL_snprintf(fmt, sizeof(fmt), "%.2f", kHudSizes[clampi(get("hud", 1), 3)] / 100.0f);
   arg(a, &n, "rp_hudscale", fmt);
-  SDL_snprintf(fmt, sizeof(fmt), "%d", kFrameRates[clampi(get("fps", 1), (int) SDL_arraysize(kFrameRates))]);
+  SDL_snprintf(fmt, sizeof(fmt), "%d", frameRate());
   arg(a, &n, "com_maxfps", fmt);
   SDL_snprintf(fmt, sizeof(fmt), "%d", get("game", 0));
   arg(a, &n, "com_target_game", fmt);
@@ -785,6 +1254,9 @@ static void play(void) {
   SDL_snprintf(fmt, sizeof(fmt), "%.2f", kAimSpeeds[clampi(get("aim", 5), (int) SDL_arraysize(kAimSpeeds))] / 100.0f);
   arg(a, &n, "rp_aim_scale", fmt);
   arg(a, &n, "rp_aim_invert", on("invert") ? "1" : "0");
+  // The mouse: the game's own sensitivity (5 at 100%).
+  SDL_snprintf(fmt, sizeof(fmt), "%.2f", 5.0f * kMouseSpeeds[clampi(get("mouse", MOUSE_DEFAULT), (int) SDL_arraysize(kMouseSpeeds))] / 100.0f);
+  arg(a, &n, "sensitivity", fmt);
   arg(a, &n, "g_garandreload", on("garand") ? "1" : "0");
   arg(a, &n, "rp_aimassist", on("aimassist") ? "1" : "0");
   arg(a, &n, "rp_lean_toggle", on("lean_toggle") ? "1" : "0");
@@ -793,7 +1265,9 @@ static void play(void) {
   arg(a, &n, "rp_rumble", fmt);
   SDL_snprintf(fmt, sizeof(fmt), "%.2f", kGyro[clampi(get("gyro", 2), (int) SDL_arraysize(kGyro))]);
   arg(a, &n, "rp_gyro", fmt);
-  arg(a, &n, "rp_gyro_touch", on("gyro_touch") ? "1" : "0");
+  int when = clampi(get("gyro_when", 0), 2 + NGYROHOLD);
+  arg(a, &n, "rp_gyro_touch", when == 1 ? "1" : "0");
+  arg(a, &n, "rp_gyrohold", when >= 2 ? kButtons[kGyroHold[when - 2]] : "NONE");
   SDL_snprintf(fmt, sizeof(fmt), "%.1f", 0.6f * kTrackpad[clampi(get("trackpad_speed", TRACKPAD_DEFAULT), (int) SDL_arraysize(kTrackpad))]);
   arg(a, &n, "rp_trackpad", fmt);
   arg(a, &n, "rp_trackball", on("trackball") ? "1" : "0");
@@ -820,6 +1294,15 @@ static void play(void) {
     // (android_input.cpp picks it over the virtual one).
     unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES");
     unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT");
+    // On a scaled desktop the game draws at the screen's real pixels (engine sdl_glimp.c,
+    // RP_SCALE) and on Wayland itself: through XWayland it would be drawn at the scaled size
+    // and stretched, and the mouse would move less.
+    if(scaledDesktop()) {
+      char sc[16];
+      SDL_snprintf(sc, sizeof(sc), "%.3f", L.scale);
+      setenv("RP_SCALE", sc, 1);
+      setenv("SDL_VIDEODRIVER", "wayland,x11", 1);
+    }
     execv(engine, (char* const*) a);
     fprintf(stderr, "exec %s: %s\n", engine, strerror(errno));
     _exit(127);
@@ -902,9 +1385,10 @@ static const char* resolutionLabel(void) {
 }
 
 static const char* fpsLabel(void) {
-  int f = kFrameRates[clampi(get("fps", 1), (int) SDL_arraysize(kFrameRates))];
+  int f = kFrameRates[clampi(get("fps", FPS_AUTO), (int) SDL_arraysize(kFrameRates))];
   char* t = tmpText();
-  if(f == 0) SDL_strlcpy(t, S(S_fps_unlimited), 400);
+  if(f < 0) SDL_snprintf(t, 400, S(S_fps_auto), frameRate());
+  else if(f == 0) SDL_strlcpy(t, S(S_fps_unlimited), 400);
   else SDL_snprintf(t, 400, S(S_fps_value), f);
   return t;
 }
@@ -922,6 +1406,8 @@ static void buildSettings(void) {
     else action(R_STEAM, S(L.steamState == TG_STEAM_OK ? S_steam_added : S_steam_add), S(S_steam_add_desc));
   }
   section(S_section_general);
+  if(SDL_getenv("APPIMAGE"))
+    action(R_SHORTCUT, S(L.shortcutState ? S_shortcut_made : S_shortcut_make), S(S_shortcut_desc));
   option(R_GAME, S_game, S_setting_game_desc, gameName(get("game", 0)));
   option(R_LANGUAGE, S_setting_language, S_setting_language_desc, S(on("language") ? S_language_pt : S_language_en));
   section(S_section_video);
@@ -937,6 +1423,8 @@ static void buildSettings(void) {
   section(S_section_gameplay);
   option(R_AIMASSIST, S_setting_aimassist, S_setting_aimassist_desc, onOff(on("aimassist")));
   option(R_AIM, S_setting_aim, S_setting_aim_desc, percent(kAimSpeeds[clampi(get("aim", 5), (int) SDL_arraysize(kAimSpeeds))]));
+  option(R_MOUSE, S_setting_mouse, S_setting_mouse_desc,
+         percent(kMouseSpeeds[clampi(get("mouse", MOUSE_DEFAULT), (int) SDL_arraysize(kMouseSpeeds))]));
   option(R_INVERT, S_setting_invert, -1, onOff(on("invert")));
   option(R_GARAND, S_setting_garand, S_setting_garand_desc, onOff(on("garand")));
 }
@@ -950,7 +1438,14 @@ static void buildControls(void) {
   section(S_section_deck_aim);
   static const int gyro[4] = {S_off, S_gyro_low, S_gyro_medium, S_gyro_high};
   option(R_GYRO, S_setting_gyro, S_setting_gyro_desc, S(gyro[clampi(get("gyro", 2), 4)]));
-  UiRow* when = option(R_GYRO_WHEN, S_setting_gyro_when, S_setting_gyro_when_desc, S(on("gyro_touch") ? S_gyro_with_pad : S_gyro_always));
+  int w = clampi(get("gyro_when", 0), 2 + NGYROHOLD);
+  const char* whenText = S(w == 1 ? S_gyro_with_pad : S_gyro_always);
+  if(w >= 2) {
+    char* t = tmpText();
+    SDL_snprintf(t, 400, S(S_gyro_holding), kButtonLabels[kGyroHold[w - 2]]);
+    whenText = t;
+  }
+  UiRow* when = option(R_GYRO_WHEN, S_setting_gyro_when, S_setting_gyro_when_desc, whenText);
   when->dim = get("gyro", 2) == 0;
   option(R_TRACKPAD, S_setting_trackpad, S_setting_trackpad_desc,
          percent(kTrackpad[clampi(get("trackpad_speed", TRACKPAD_DEFAULT), (int) SDL_arraysize(kTrackpad))]));
@@ -1073,6 +1568,27 @@ static void buildMods(void) {
   noteRow(S(S_mods_note), 13, UI_INK_DIM);
 }
 
+// The new version: what's new, then Update / Not now (or the download's progress).
+static void buildUpdate(void) {
+  char* t = tmpText();
+  SDL_snprintf(t, 400, S(S_update_whats_new), U.tag[0] == 'v' ? U.tag + 1 : U.tag);
+  noteRow(t, 17, UI_ACCENT);
+  updateNotesRows();
+  if(SDL_GetAtomicInt(&U.state) == UP_DOWNLOADING) {
+    char* d = tmpText();
+    SDL_snprintf(d, 400, S(S_update_downloading), U.tag[0] == 'v' ? U.tag + 1 : U.tag, updatePercent());
+    action(R_UPDATE_NOW, d, NULL);
+  } else {
+    action(R_UPDATE_NOW, S(S_update_now), NULL);
+    action(R_UPDATE_LATER, S(S_update_later), NULL);
+  }
+}
+
+static void showUpdatePage(void) {
+  showPage(P_UPDATE);
+  if(SDL_getenv("MOHAA_UPDATE_START")) updateDownload();
+}
+
 static void buildPage(void) {
   textUsed = 0;
   ui_list_begin(&L.list);
@@ -1085,6 +1601,7 @@ static void buildPage(void) {
     case P_CONTROLS: buildControls(); break;
     case P_FILES: buildFiles(); break;
     case P_MODS: buildMods(); break;
+    case P_UPDATE: buildUpdate(); break;
     case P_BRIGHTNESS: {
       UiRow* r = option(R_BRIGHT_SLIDER, S_setting_brightness, S_brightness_desc, percent((int) SDL_roundf(gamma() * 100)));
       (void) r;
@@ -1240,6 +1757,7 @@ static void goBack(void) {
     return;
   }
   showPage(P_HOME);
+  if(from == P_UPDATE) { L.homeFocus = U.available ? H_UPDATE : H_PLAY; return; }
   L.homeFocus = from == P_SETTINGS ? H_SETTINGS : from == P_CONTROLS ? H_CONTROLS : from == P_FILES ? H_FILES : H_MODS;
 }
 
@@ -1258,6 +1776,20 @@ static void rowActivate(int id, int dir, bool chosen) {
   int s = dir < 0 ? -1 : 1;
   switch(id) {
     case R_STEAM: if(chosen) steamAdd(false); return;
+    case R_UPDATE_NOW:
+      if(chosen && SDL_GetAtomicInt(&U.state) != UP_DOWNLOADING) { updateDownload(); buildPage(); }
+      return;
+    case R_UPDATE_LATER: if(chosen) goBack(); return;
+    case R_SHORTCUT:
+      if(chosen) {
+        if(shortcutMake()) note(true, S(S_shortcut_done));
+        else {
+          char msg[600];
+          SDL_snprintf(msg, sizeof(msg), S(S_shortcut_failed), SDL_GetError()[0] ? SDL_GetError() : strerror(errno));
+          note(false, msg);
+        }
+      }
+      return;
     case R_GAME: {
       int g = get("game", 0);
       for(int i = 1; i <= GD_GAMES; i++) {
@@ -1277,7 +1809,8 @@ static void rowActivate(int id, int dir, bool chosen) {
       put("brightness", clampi(get("brightness", 2) + s, (int) SDL_arraysize(kBrightness)));
       break;
     case R_BRIGHT_SLIDER: put("brightness", clampi(get("brightness", 2) + s, (int) SDL_arraysize(kBrightness))); break;
-    case R_FPS: put("fps", wrap(get("fps", 1) + s, (int) SDL_arraysize(kFrameRates))); break;
+    case R_FPS: put("fps", wrap(get("fps", FPS_AUTO) + s, (int) SDL_arraysize(kFrameRates))); break;
+    case R_MOUSE: put("mouse", clampi(get("mouse", MOUSE_DEFAULT) + s, (int) SDL_arraysize(kMouseSpeeds))); break;
     case R_HUD: put("hud", wrap(get("hud", 1) + s, 3)); break;
     case R_AIMASSIST: put("aimassist", !on("aimassist")); break;
     case R_AIM: put("aim", clampi(get("aim", 5) + s, (int) SDL_arraysize(kAimSpeeds))); break;
@@ -1287,7 +1820,7 @@ static void rowActivate(int id, int dir, bool chosen) {
     case R_CAMPAIGN_LEAN: put("campaign_lean", !on("campaign_lean")); break;
     case R_RUMBLE: put("rumble", wrap(get("rumble", 1) + s, 3)); break;
     case R_GYRO: put("gyro", wrap(get("gyro", 2) + s, 4)); break;
-    case R_GYRO_WHEN: put("gyro_touch", !on("gyro_touch")); break;
+    case R_GYRO_WHEN: put("gyro_when", wrap(get("gyro_when", 0) + s, 2 + NGYROHOLD)); break;
     case R_TRACKBALL: put("trackball", !on("trackball")); break;
     case R_TRACKPAD: put("trackpad_speed", clampi(get("trackpad_speed", TRACKPAD_DEFAULT) + s, (int) SDL_arraysize(kTrackpad))); break;
     case R_RESET:
@@ -1354,6 +1887,7 @@ static void homeActivate(int f) {
     case H_MODS: showPage(P_MODS); break;
     case H_GITHUB: openLink(GITHUB_URL); break;
     case H_YOUTUBE: openLink(YOUTUBE_URL); break;
+    case H_UPDATE: if(U.available) showUpdatePage(); break;
   }
 }
 
@@ -1370,6 +1904,7 @@ static void direction(int dir) {
     if(!L.homeFocusShown) { L.homeFocusShown = true; return; }
     bool ok[H_COUNT];
     for(int i = 0; i < H_COUNT; i++) ok[i] = i >= H_PLAY || L.have[i - H_CHIP0];
+    ok[H_UPDATE] = U.available;
     if(!anyInstalled()) for(int i = 0; i < GD_GAMES; i++) ok[H_CHIP0 + i] = false;
     L.homeFocus = ui_nav(L.homeRect, ok, H_COUNT, L.homeFocus, dir);
     return;
@@ -1418,6 +1953,19 @@ static void drawHeader(void) {
   ui_text(right - sw, cy - ui_line(14) / 2, 14, false, UI_INK_DIM, status);
   float dw = ui_text_width(12, false, "●");
   ui_text(right - sw - dp(8) - dw, cy - ui_line(12) / 2, 12, false, ready || j.running ? (j.running ? UI_ACCENT : UI_OK) : UI_WARN, "●");
+  // A newer version (see Updates), on the home page: a button to it, before the status.
+  L.homeRect[H_UPDATE] = (SDL_FRect) {0, 0, 0, 0};
+  if(U.available && L.page == P_HOME) {
+    char label[120];
+    SDL_snprintf(label, sizeof(label), S(S_update_available), U.tag[0] == 'v' ? U.tag + 1 : U.tag);
+    float h = ui_line(13) + dp(10), w = ui_text_width(13, true, label) + dp(24);
+    SDL_FRect r = {right - sw - dp(8) - dw - dp(16) - w, cy - h / 2, w, h};
+    bool focus = L.homeFocusShown && L.homeFocus == H_UPDATE;
+    ui_rrect(r, dp(16), focus ? UI_CARD_FOCUS : UI_ACCENT);
+    if(focus) ui_rrect_stroke(r, dp(16), dp(3), UI_ACCENT);
+    ui_text(r.x + dp(12), r.y + dp(5), 13, true, focus ? UI_TEXT_ON_FOCUS : UI_TEXT_ON_FOCUS, label);
+    L.homeRect[H_UPDATE] = r;
+  }
 }
 
 static float footerTop(void) { return H - dp(16) - (ui_line(13) + dp(10)); }
@@ -1591,6 +2139,7 @@ static int pageTitle(void) {
     case P_CONTROLS: return S_controls;
     case P_FILES: return S_files;
     case P_MODS: return S_mods;
+    case P_UPDATE: return S_update_title;
     default: return S_setting_brightness;
   }
 }
@@ -1701,9 +2250,34 @@ static void closePad(SDL_JoystickID id) {
   if(!anyPad()) L.usingPad = false;
 }
 
-static int padDirection(void) {
+// Started from Steam, the Deck's own controls show next to Steam's virtual gamepad (see main):
+// then the Deck itself is only for its back buttons, which the virtual one doesn't have, or
+// every press would count twice.
+// (Steam's virtual gamepad reports the Deck's ids too: the Deck itself is the one read through
+// hidraw.)
+static bool deckItself(SDL_Gamepad* g) {
+  const char* path = SDL_GetGamepadPath(g);
+  return SDL_GetGamepadVendor(g) == 0x28de && path && SDL_strstr(path, "hidraw");
+}
+
+static bool shadowed(SDL_JoystickID id) {
+  bool deck = false, other = false;
   for(int i = 0; i < 4; i++) {
     if(L.pads[i] == NULL) continue;
+    if(SDL_GetGamepadID(L.pads[i]) == id) deck = deckItself(L.pads[i]);
+    else if(!deckItself(L.pads[i])) other = true;
+  }
+  return deck && other;
+}
+
+static bool backButton(Uint8 b) {
+  return b == SDL_GAMEPAD_BUTTON_LEFT_PADDLE1 || b == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1
+      || b == SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 || b == SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2;
+}
+
+static int padDirection(void) {
+  for(int i = 0; i < 4; i++) {
+    if(L.pads[i] == NULL || shadowed(SDL_GetGamepadID(L.pads[i]))) continue;
     Sint16 y = SDL_GetGamepadAxis(L.pads[i], SDL_GAMEPAD_AXIS_LEFTY);
     Sint16 x = SDL_GetGamepadAxis(L.pads[i], SDL_GAMEPAD_AXIS_LEFTX);
     if(SDL_GetGamepadButton(L.pads[i], SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -16000) return 1;
@@ -1744,6 +2318,10 @@ static int padButton(Uint8 b) {
     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return 13;
     case SDL_GAMEPAD_BUTTON_START: return 14;
     case SDL_GAMEPAD_BUTTON_BACK: return 15;
+    case SDL_GAMEPAD_BUTTON_LEFT_PADDLE1: return 16;   // L4
+    case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1: return 17;  // R4
+    case SDL_GAMEPAD_BUTTON_LEFT_PADDLE2: return 18;   // L5
+    case SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2: return 19;  // R5
     default: return -1;
   }
 }
@@ -1787,10 +2365,19 @@ static void hover(float x, float y) {
 }
 
 int main(int argc, char** argv) {
-  (void) argc;
-  (void) argv;
+  // Steam hides the Deck's own controls (SDL sees only its virtual gamepad), and with them the
+  // back buttons, which the Controls page can give actions to: see shadowed. Before any SDL
+  // call (SDL keeps its own copy of the environment), and from SDL's copy too.
+  unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES");
+  unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT");
+  SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "SDL_GAMECONTROLLER_IGNORE_DEVICES");
+  SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT");
   SDL_SetAppMetadata("OpenMoHAA", MOHAA_VERSION, "io.github.cricastrocoli.openmohaa");
   SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
+  // Desktop Mode (KDE on Wayland): on Wayland itself, which tells the screen's scaling and real
+  // size (through XWayland a scaled screen looks smaller: 1423x800 for 1920x1080 at 135%).
+  if(SDL_getenv("WAYLAND_DISPLAY") && !SDL_getenv("GAMESCOPE_WAYLAND_DISPLAY"))
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "wayland,x11");
   if(!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
     SDL_Log("OpenMoHAA: %s", SDL_GetError());
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "OpenMoHAA", SDL_GetError(), NULL);
@@ -1805,13 +2392,7 @@ int main(int argc, char** argv) {
   }
   SDL_snprintf(L.settingsPath, sizeof(L.settingsPath), "%s/launcher.txt", gd_root());
   SDL_snprintf(L.gammaPath, sizeof(L.gammaPath), "%s/gamma.txt", gd_root());
-  const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
-  L.screenW = mode && mode->w > 0 ? mode->w : 1280;
-  L.screenH = mode && mode->h > 0 ? mode->h : 800;
-  L.refresh = mode ? mode->refresh_rate : 60;
-  if(SDL_getenv("MOHAA_SCREEN")) sscanf(SDL_getenv("MOHAA_SCREEN"), "%dx%d", &L.screenW, &L.screenH);
-  // The Deck's panel is a portrait one turned sideways: the game always runs in landscape.
-  if(L.screenH > L.screenW) { int t = L.screenW; L.screenW = L.screenH; L.screenH = t; }
+  readScreen();
   testRun = SDL_getenv("MOHAA_SHOT") != NULL;
   // Game Mode runs everything under gamescope (Desktop Mode, even started from Steam, doesn't).
   L.gameMode = SDL_getenv("GAMESCOPE_WAYLAND_DISPLAY") || SDL_getenv("MOHAA_GAMEMODE") ||
@@ -1819,6 +2400,8 @@ int main(int argc, char** argv) {
   loadSettings();
   refreshInstalled();
   steamCheck();
+  if(!testRun) shortcutCheck();
+  updateStart(argc, argv);
   L.homeFocus = H_PLAY;
 
   Uint64 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
@@ -1867,6 +2450,9 @@ int main(int argc, char** argv) {
     SDL_Event e;
     while(SDL_PollEvent(&e)) {
       SDL_ConvertEventToRenderCoordinates(L.renderer, &e);
+      if((e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && shadowed(e.gaxis.which))
+         || ((e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP)
+             && shadowed(e.gbutton.which) && !backButton(e.gbutton.button))) continue;
       switch(e.type) {
         case SDL_EVENT_QUIT: running = false; break;
         case SDL_EVENT_GAMEPAD_ADDED: openPad(e.gdevice.which); break;
@@ -1955,6 +2541,31 @@ int main(int argc, char** argv) {
       }
     }
     handlePicked();
+    updatePoll();
+    if(SDL_GetAtomicInt(&U.state) == UP_DOWNLOADING && L.page == P_UPDATE) buildPage();  // the progress
+    if(SDL_GetAtomicInt(&U.state) == UP_FAILED) {
+      SDL_SetAtomicInt(&U.state, UP_IDLE);
+      note(false, S(S_update_failed));
+      char page[200];
+      SDL_snprintf(page, sizeof(page), "%s%s", UPDATE_PAGE, U.tag);
+      openLink(page);
+      if(L.page == P_UPDATE) buildPage();
+    }
+    if(SDL_GetAtomicInt(&U.state) == UP_READY) {
+      // In place: start the new version (same process, so Steam still sees the game running).
+      char msg[200];
+      SDL_snprintf(msg, sizeof(msg), S(S_update_restarting), U.tag[0] == 'v' ? U.tag + 1 : U.tag);
+      note(true, msg);
+      present();
+      SDL_Delay(800);
+      saveSettings();
+      for(int i = 0; i < 4; i++) if(L.pads[i]) SDL_CloseGamepad(L.pads[i]);
+      ui_quit();
+      SDL_Quit();
+      unsetenv("MOHAA_UPDATE_START");  // (testing: once)
+      execv(L.exe, U.argv);
+      _exit(1);
+    }
     GdJob j = gd_job();
     if(j.done) { L.jobWasRunning = false; jobFinished(); }
     if(!L.dialogOpen) pollPadRepeat();

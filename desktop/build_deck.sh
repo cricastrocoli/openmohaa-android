@@ -8,7 +8,7 @@
 # DECK is the ssh host (default: deck). The box is made once with:
 #   distrobox create --name mohaa-build --image docker.io/library/ubuntu:20.04
 set -e
-VERSION=${1:-1.0.0}
+VERSION=${1:-2.4.0}
 DECK=${DECK:-deck}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 R=mohaa-build   # on the Deck: ~/mohaa-build/src (sources), work (builds), out (AppImage)

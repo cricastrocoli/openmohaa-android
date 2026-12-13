@@ -27,6 +27,7 @@
 //   rp_aimassist                aim assist in single player, set by the launcher (0)
 //   rp_gyro                     Steam Deck gyro aiming: view turn per Deck turn, 0 off (0)
 //   rp_gyro_touch               1: the gyro aims only while a finger is on the right trackpad (0)
+//   rp_gyrohold                 the gyro aims only while this button is held (NONE: always)
 //   rp_trackpad                 Steam Deck right trackpad: degrees per full width of the pad (120)
 //   rp_trackball                1: the trackpad speeds up with fast swipes and keeps turning
 //                               after a flick, slowing down (1); 0: one to one
@@ -56,6 +57,10 @@
 #include "cl_ui.h"
 void UI_CheckRestart(void);  // cl_ui.cpp (not in its header)
 void CL_SetMousePos(int x, int y);  // cl_input.cpp
+#ifndef __ANDROID__
+static void padMenuMove(float* x, float* y);  // the right trackpad in menus (below)
+static int wheelTicks(void);                  // the left trackpad's scrolling (below)
+#endif
 
 #include <string.h>
 #include <stdio.h>
@@ -318,11 +323,13 @@ static bool inMenu(void) {
 // ---- Buttons -------------------------------------------------------------------------------
 
 enum { B_A, B_B, B_X, B_Y, B_LB, B_RB, B_LT, B_RT, B_L3, B_R3, B_UP, B_DOWN, B_LEFT, B_RIGHT,
-       B_START, B_BACK, B_C, B_Z, B_COUNT };
+       B_START, B_BACK, B_C, B_Z,
+       B_L4, B_R4, B_L5, B_R5, B_COUNT };  // the Steam Deck's back buttons
 // C and Z: the extra buttons of Retroid handhelds (on the back of the Pocket 6, on top of the
 // Nova), which Android reports as BUTTON_C / BUTTON_Z; no default action, the player gives them one.
 static const char* buttonNames[B_COUNT] = {"A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3",
-                                           "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK", "C", "Z"};
+                                           "UP", "DOWN", "LEFT", "RIGHT", "START", "BACK", "C", "Z",
+                                           "L4", "R4", "L5", "R5"};
 
 typedef struct {
     const char* name;   // as in rp_map
@@ -422,6 +429,11 @@ static bool readButton(int b) {
         case B_RIGHT: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
         case B_START: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_START);
         case B_BACK: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_BACK);
+        // The Deck's back buttons, as SDL's Steam Deck driver numbers them.
+        case B_L4: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_PADDLE2);
+        case B_R4: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_PADDLE1);
+        case B_L5: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_PADDLE4);
+        case B_R5: return SDL_GameControllerGetButton(pad, SDL_CONTROLLER_BUTTON_PADDLE3);
 #ifdef __ANDROID__
         // Not in the controller mapping: SDL's Android joystick numbers them 17 and 18.
         case B_C: case B_Z: {
@@ -514,10 +526,11 @@ static void buttonChanged(int b, bool isDown, bool menu) {
         return;
     }
     if (menu) {
-        // Menus: A clicks, B and Start (or the menu button) go back, the D-pad is the arrows.
+        // Menus: A clicks, and RT too (the Deck's click when the trackpad is the mouse); B and
+        // Start (or the menu button) go back, the D-pad is the arrows.
         if (act == A_MENU) { escape(isDown); return; }
         switch (b) {
-            case B_A: menuKey(K_MOUSE1, isDown); break;
+            case B_A: case B_RT: menuKey(K_MOUSE1, isDown); break;
             case B_B: case B_START: escape(isDown); break;
             case B_UP: menuKey(K_UPARROW, isDown); break;
             case B_DOWN: menuKey(K_DOWNARROW, isDown); break;
@@ -781,15 +794,44 @@ extern "C" void IN_Android_Commands(void) {
     Uint32 t = SDL_GetTicks();
     float dt = (t - lastCursorTime) / 1000.0f;
     lastCursorTime = t;
+#ifndef __ANDROID__
+    // The left trackpad's circles: the mouse wheel. In menus a step every 30 degrees (the save
+    // list, the console...); in play every 60, as the wheel changes weapons there (its keys'
+    // binds: weapnext / weapprev by default) and one weapon at a time is easier to pick.
+    static int wheelHalf;
+    int ticks = wheelTicks();
+    if (!menu) {
+        wheelHalf += ticks;
+        ticks = wheelHalf / 2;
+        wheelHalf -= ticks * 2;
+    } else {
+        wheelHalf = 0;
+    }
+    // A click felt under the thumb for each step, as Steam's own scroll wheel does: the Deck's
+    // left motor is the left trackpad's. Not over a rumble the game is playing.
+    if (ticks && SDL_GetTicks() >= rumbleEnd) SDL_GameControllerRumble(pad, 0x9000, 0, 18);
+    for (int i = 0; i < abs(ticks); i++) {
+        menuKey(ticks > 0 ? K_MWHEELDOWN : K_MWHEELUP, true);
+        menuKey(ticks > 0 ? K_MWHEELDOWN : K_MWHEELUP, false);
+    }
+#endif
     if (!menu || dt <= 0 || dt > 0.1f) return;
     // Either stick moves the pointer, faster the further it's pushed.
     float x = axis(SDL_CONTROLLER_AXIS_LEFTX) + axis(SDL_CONTROLLER_AXIS_RIGHTX);
     float y = axis(SDL_CONTROLLER_AXIS_LEFTY) + axis(SDL_CONTROLLER_AXIS_RIGHTY);
     float dx, dy, n = stick(x, y, 0.15f, 0.95f, &dx, &dy);
-    if (n <= 0) return;
-    float speed = cursorSpeed->value * n * n * dt;
-    cursorRemX += dx * speed;
-    cursorRemY += dy * speed;
+    if (n > 0) {
+        float speed = cursorSpeed->value * n * n * dt;
+        cursorRemX += dx * speed;
+        cursorRemY += dy * speed;
+    }
+#ifndef __ANDROID__
+    // The Steam Deck's right trackpad, like a mouse: across the pad is across the screen.
+    float px, py;
+    padMenuMove(&px, &py);
+    cursorRemX += px * cls.glconfig.vidWidth;
+    cursorRemY += py * cls.glconfig.vidHeight;
+#endif
     int mx = (int) cursorRemX, my = (int) cursorRemY;
     cursorRemX -= mx;
     cursorRemY -= my;
@@ -840,6 +882,14 @@ static void addMove(usercmd_t* cmd, float x, float y) {
 // the eye), and how long the entry nudge still runs.
 static int aaNum = -1;
 static float aaYaw, aaPitch, aaNudgeLeft;
+// The enemy's position comes from the game a few times a second (with each server frame),
+// not every rendered frame: tracking its moves at once turns the view in small jumps. They
+// are queued here and handed out over the next frames instead. And the friction eases in
+// and out instead of switching on the edge of the body.
+static float aaPendYaw, aaPendPitch, aaSlowNow = 1.0f;
+// Aiming with a mouse (Steam Deck, Desktop Mode): no aim assist, by choice. Set by the mouse's
+// movement, cleared by the stick, the touch screen, the trackpad or the gyro.
+static SDL_atomic_t mouseAiming;
 
 // Whether the crosshair is over the named enemy's body; err gets the angle to its chest
 // {yaw, pitch}, at gets the chest's angles from the eye.
@@ -910,10 +960,15 @@ static float aimAssist(float dt) {
     int num;
     float err[2], at[2], strength;
     bool vehicle = false;
-    bool over = dt > 0 && aimOver(&num, err, at, &strength, &vehicle);
+    bool over = dt > 0 && !SDL_AtomicGet(&mouseAiming) && aimOver(&num, err, at, &strength, &vehicle);
+    // Friction toward its value (none when off the enemy), in about a tenth of a second.
+    float ease = dt > 0 ? 1.0f - expf(-dt / 0.08f) : 0.0f;
+    float slowTarget = over ? 1.0f - (1.0f - (vehicle ? aaVSlow->value : aaSlow->value)) * strength : 1.0f;
+    aaSlowNow += (slowTarget - aaSlowNow) * ease;
     if (!over) {
         aaNum = -1;
-        return 1.0f;
+        aaPendYaw = aaPendPitch = 0;
+        return aaSlowNow;
     }
     if (num == aaNum) {
         // Tracking: follow the chest's movement since last frame (the enemy's and the
@@ -921,11 +976,18 @@ static float aimAssist(float dt) {
         float dy = AngleSubtract(at[0], aaYaw), dp = AngleSubtract(at[1], aaPitch);
         float k = (vehicle ? aaVTrack->value : aaTrack->value) * strength;
         if (fabsf(dy) < 5 && fabsf(dp) < 5) {
-            cl.viewangles[YAW] += dy * k;
-            cl.viewangles[PITCH] += dp * k;
+            aaPendYaw += dy * k;
+            aaPendPitch += dp * k;
         }
+        // Hand out the queued movement over about one server frame.
+        float f = fminf(1.0f, 1.0f - expf(-dt / 0.035f));
+        cl.viewangles[YAW] += aaPendYaw * f;
+        cl.viewangles[PITCH] += aaPendPitch * f;
+        aaPendYaw -= aaPendYaw * f;
+        aaPendPitch -= aaPendPitch * f;
     } else {
         aaNudgeLeft = strength > 0.5f ? aaNudge->value : 0;  // just reached this enemy
+        aaPendYaw = aaPendPitch = 0;
     }
     if (aaNudgeLeft > 0) {
         // Nudge: a short, gentle move toward the chest (a quarter of the gap per 0.1 s).
@@ -944,7 +1006,7 @@ static float aimAssist(float dt) {
     aaNum = num;
     aaYaw = at[0];
     aaPitch = at[1];
-    return 1.0f - (1.0f - (vehicle ? aaVSlow->value : aaSlow->value)) * strength;
+    return aaSlowNow;
 }
 
 // Gyro aiming (GyroAim.java): degrees turned since the last frame.
@@ -972,6 +1034,8 @@ static Uint64 gyroLastUs;
 static float padX, padY;      // the finger on the right trackpad, 0-1
 static float padAimX, padAimY;  // its movement not yet applied, in pad widths
 static SDL_atomic_t padTouched;
+static float wheelLast = -100, wheelTurn;  // the left trackpad: the finger's angle, the turn not yet a step
+static SDL_atomic_t wheelPending;          // its steps waiting (+ down, - up)
 static int gyroEvents;            // rp_gyro_debug: readings since the last report
 static float gyroPeak, gyroSum;   // the largest rate (rad/s) and the turn kept (degrees)
 static float upX, upY = 1, upZ;   // which way is up, in the Deck's axes (from the accelerometer)
@@ -981,6 +1045,10 @@ static void menuTouchEvent(SDL_Event* e);  // the touch screen in menus, below
 static int SDLCALL deckEvents(void*, SDL_Event* e) {
     if (e->type == SDL_FINGERDOWN || e->type == SDL_FINGERMOTION || e->type == SDL_MOUSEMOTION ||
         e->type == SDL_MOUSEBUTTONDOWN) {
+        // A real mouse (not a touch, nor Steam's mouse from the trackpad under the finger).
+        if (e->type == SDL_MOUSEMOTION && e->motion.which != SDL_TOUCH_MOUSEID && !SDL_AtomicGet(&padTouched) &&
+            (e->motion.xrel || e->motion.yrel))
+            SDL_AtomicSet(&mouseAiming, 1);
         menuTouchEvent(e);
         return 0;
     }
@@ -1029,6 +1097,23 @@ static int SDLCALL deckEvents(void*, SDL_Event* e) {
         gyroPitch -= pitch * k;  // down +
         gyroSum += fabsf(yaw * k) + fabsf(pitch * k);
         SDL_AtomicUnlock(&touchLock);
+    } else if ((e->type == SDL_CONTROLLERTOUCHPADDOWN || e->type == SDL_CONTROLLERTOUCHPADMOTION) &&
+               e->ctouchpad.which == id && e->ctouchpad.touchpad == 0) {
+        // The left trackpad: circles scroll, as Steam's own scroll wheel does (clockwise down),
+        // a step every 30 degrees. Near the middle the angle means little: skipped.
+        float x = e->ctouchpad.x - 0.5f, y = e->ctouchpad.y - 0.5f;
+        if (x * x + y * y < 0.15f * 0.15f) { wheelLast = -100; return 0; }
+        float a = atan2f(y, x) * 180.0f / (float) M_PI;
+        if (e->type == SDL_CONTROLLERTOUCHPADMOTION && wheelLast > -99) {
+            float d = a - wheelLast;
+            if (d > 180) d -= 360; else if (d < -180) d += 360;
+            wheelTurn += d;
+            while (wheelTurn >= 30) { SDL_AtomicAdd(&wheelPending, 1); wheelTurn -= 30; }
+            while (wheelTurn <= -30) { SDL_AtomicAdd(&wheelPending, -1); wheelTurn += 30; }
+        } else {
+            wheelTurn = 0;
+        }
+        wheelLast = a;
     } else if ((e->type == SDL_CONTROLLERTOUCHPADDOWN || e->type == SDL_CONTROLLERTOUCHPADMOTION ||
                 e->type == SDL_CONTROLLERTOUCHPADUP) && e->ctouchpad.which == id && e->ctouchpad.touchpad == 1) {
         float x = e->ctouchpad.x, y = e->ctouchpad.y;
@@ -1070,6 +1155,17 @@ static void watchDeck(void) {
 }
 
 extern "C" int RP_PadOwnsMouse(void) { return SDL_AtomicGet(&padTouched); }
+
+static int wheelTicks(void) { return SDL_AtomicSet(&wheelPending, 0); }
+
+// In menus: the trackpad's movement since last time, in pad widths, for the pointer.
+static void padMenuMove(float* x, float* y) {
+    SDL_AtomicLock(&touchLock);
+    *x = padAimX;
+    *y = padAimY;
+    padAimX = padAimY = 0;
+    SDL_AtomicUnlock(&touchLock);
+}
 
 // ---- Touch screen in the menus ----------------------------------------------------------------
 //
@@ -1205,6 +1301,7 @@ static void touchMove(usercmd_t* cmd, float slow, float dt) {
     SDL_AtomicUnlock(&touchLock);
 #ifndef __ANDROID__
     trackpadMove(px, py, dt, slow);  // the right trackpad, like a mouse
+    if (px || py) SDL_AtomicSet(&mouseAiming, 0);
 #else
     (void) dt;
 #endif
@@ -1217,6 +1314,7 @@ static void touchMove(usercmd_t* cmd, float slow, float dt) {
             }
         }
     }
+    if (fabsf(gy) + fabsf(gp) > 0.3f) SDL_AtomicSet(&mouseAiming, 0);  // a real turn, not drift
     if (gy || gp) {
         // Slower while zoomed, like the other aiming; aim assist's friction applies too.
         float z = zoomScale() * aspectScale() * slow;
@@ -1225,6 +1323,7 @@ static void touchMove(usercmd_t* cmd, float slow, float dt) {
     }
     if (mx || my) addMove(cmd, mx, my);
     if (ax || ay) {
+        SDL_AtomicSet(&mouseAiming, 0);
         float deg = touchAim->value * aimScale->value * zoomScale() * aspectScale() * slow;
         cl.viewangles[YAW] -= ax * deg;
         cl.viewangles[PITCH] += (aimInvert->integer ? -ay : ay) * deg;
@@ -1238,8 +1337,7 @@ extern "C" void CL_AndroidMove(usercmd_t* cmd, float frame_msec) {
         touchAimX = touchAimY = 0;  // aiming done over a menu isn't kept for later
         gyroYaw = gyroPitch = 0;
 #ifndef __ANDROID__
-        padAimX = padAimY = 0;
-        stopGlide();
+        stopGlide();  // (the trackpad's movement moves the pointer: see padMenuMove)
 #endif
         SDL_AtomicUnlock(&touchLock);
         return;
@@ -1269,6 +1367,7 @@ extern "C" void CL_AndroidMove(usercmd_t* cmd, float frame_msec) {
     float n = stick(axis(SDL_CONTROLLER_AXIS_RIGHTX), axis(SDL_CONTROLLER_AXIS_RIGHTY),
                     aimDead->value, aimOuter->value, &dx, &dy);
     if (n <= 0) { rampHeld = 0; return; }
+    SDL_AtomicSet(&mouseAiming, 0);
     float curved = powf(n, aimCurve->value > 0.1f ? aimCurve->value : 1.0f);
 
     // Turn ramp: held at full deflection, the turn speeds up (for quick 180s) after a delay.

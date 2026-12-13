@@ -9,7 +9,7 @@
 #
 # On a Mac this needs Docker (Colima, COLIMA_HOME=~/.colima-ssd); x86_64 runs through Rosetta.
 set -e
-VERSION=${1:-1.0.0}
+VERSION=${1:-2.4.0}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 export COLIMA_HOME=${COLIMA_HOME:-$HOME/.colima-ssd}
 mkdir -p "$ROOT/build-linux" "$ROOT/dist"
