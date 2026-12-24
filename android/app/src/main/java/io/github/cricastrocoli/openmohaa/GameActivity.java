@@ -144,7 +144,14 @@ public class GameActivity extends SDLActivity {
     // show. Up to 60 FPS, the system's own choice stands (it saves battery).
     private void requestRefreshRate() {
         int fps = getIntent().getIntExtra(EXTRA_FPS, 60);
-        if (fps > 0 && fps <= 60) return;
+        if (fps > 0 && fps <= 60) {
+            WindowManager.LayoutParams none = getWindow().getAttributes();
+            if (none.preferredDisplayModeId != 0) {  // it was higher until now (saveSetting)
+                none.preferredDisplayModeId = 0;
+                getWindow().setAttributes(none);
+            }
+            return;
+        }
         Display display = getWindowManager().getDefaultDisplay();
         Display.Mode current = display.getMode(), best = current;
         for (Display.Mode m : display.getSupportedModes()) {
@@ -181,6 +188,23 @@ public class GameActivity extends SDLActivity {
                 if (now < 61f) Toast.makeText(this, R.string.refresh_capped, Toast.LENGTH_LONG).show();
             }, 4000);
         }
+    }
+
+    // A change in the game's settings menu (native/settings_menu.h), called on the game's
+    // thread: kept in the launcher's settings, and applied where the engine can't by itself.
+    public void saveSetting(String key, int index) {
+        runOnUiThread(() -> {
+            if (isFinishing()) return;
+            new Prefs(this).saveFromGame(key, index);
+            if ("frameRate".equals(key)) {
+                getIntent().putExtra(EXTRA_FPS, Prefs.FRAME_RATES[index]);
+                requestRefreshRate();
+            } else if ("gyroMode".equals(key)) {
+                if (gyro != null) gyro.stop();
+                gyro = new GyroAim(this, index);
+                gyro.start();
+            }
+        });
     }
 
     @Override

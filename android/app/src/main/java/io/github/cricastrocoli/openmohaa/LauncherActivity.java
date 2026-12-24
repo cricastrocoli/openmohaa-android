@@ -57,6 +57,7 @@ public class LauncherActivity extends Activity {
     // The project's links, shown in the footer.
     private static final String GITHUB_URL = "https://github.com/cricastrocoli/openmohaa-android";
     private static final String YOUTUBE_URL = "https://www.youtube.com/@cricas";
+    private static final String SITE_URL = "https://cricas.net";
 
     private enum Page { HOME, SETTINGS, CONTROLS, FILES, MODS, BRIGHTNESS }
 
@@ -174,16 +175,22 @@ public class LauncherActivity extends Activity {
         madeBy.setSingleLine(true);
         madeBy.setEllipsize(android.text.TextUtils.TruncateAt.END);
         footer.addView(madeBy, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        // Where the whole credit doesn't fit (a 4:3 screen), it says just "by cricastrocoli".
+        // Where the whole credit doesn't fit (a 4:3 screen), it says just "by cricastrocoli",
+        // then only the name, then nothing: never a cut word.
         madeBy.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            CharSequence full = getText(R.string.made_by);
+            CharSequence small = getText(R.string.made_by_short);
+            CharSequence nameOnly = small.subSequence(small.toString().lastIndexOf(' ') + 1, small.length());
             int room = madeBy.getWidth() - madeBy.getPaddingLeft() - madeBy.getPaddingRight();
-            CharSequence want = android.text.Layout.getDesiredWidth(full, madeBy.getPaint()) <= room
-                    ? full : getText(R.string.made_by_short);
-            if (!madeBy.getText().toString().equals(want.toString())) madeBy.post(() -> madeBy.setText(want));
+            CharSequence want = "";
+            for (CharSequence s : new CharSequence[]{getText(R.string.made_by), small, nameOnly}) {
+                if (android.text.Layout.getDesiredWidth(s, madeBy.getPaint()) <= room) { want = s; break; }
+            }
+            CharSequence fits = want;
+            if (!madeBy.getText().toString().equals(fits.toString())) madeBy.post(() -> madeBy.setText(fits));
         });
         footer.addView(link(R.drawable.ic_github, true, getString(R.string.link_github), GITHUB_URL));
         footer.addView(link(R.drawable.ic_youtube, false, getString(R.string.link_youtube), YOUTUBE_URL));
+        footer.addView(link(R.drawable.ic_site, true, getString(R.string.link_site), SITE_URL));
         TextView ver = text("v" + version(), 12, INK_DIM, false);
         ver.setPadding(dp(6), 0, 0, 0);
         footer.addView(ver);
@@ -244,6 +251,7 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        prefs = new Prefs(this);  // what the game's settings menu changed
         hideSystemBars();
         if (!importing) refreshStatus();
         if (askedShared) {
@@ -504,6 +512,11 @@ public class LauncherActivity extends Activity {
                     R.string.graphics_high, R.string.graphics_ultra};
             public String label() { return getString(names[prefs.graphics()]); }
             public void change(int s) { prefs.setGraphics(wrap(prefs.graphics() + s, names.length)); }
+        });
+        option(list, R.string.setting_detail_distance, R.string.setting_detail_distance_desc, new Choice() {
+            final int[] names = {R.string.detail_original, R.string.detail_far, R.string.detail_farthest};
+            public String label() { return getString(names[prefs.detailDistance()]); }
+            public void change(int s) { prefs.setDetailDistance(wrap(prefs.detailDistance() + s, names.length)); }
         });
         // Brightness: ◀ ▶ change it here; selecting it opens its page, with a preview.
         View bright = option(list, R.string.setting_brightness, R.string.setting_brightness_desc, new Choice() {
@@ -1504,6 +1517,9 @@ public class LauncherActivity extends Activity {
         args.add("+set");
         args.add("rp_root");
         args.add(GameData.root(this).getAbsolutePath());
+        args.add("+set");
+        args.add("rp_gyro_level");
+        args.add(Integer.toString(GyroAim.available(this) ? prefs.gyro() : -1));
         prefs.recordRunGamma(prefs.gamma(), System.currentTimeMillis());  // for save pictures
         i.putExtra(GameActivity.EXTRA_ARGS, args.toArray(new String[0]));
         int[] r = prefs.renderSize(screenW, screenH);

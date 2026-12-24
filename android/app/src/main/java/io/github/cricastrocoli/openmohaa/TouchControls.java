@@ -58,6 +58,7 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
     private static native void nativeMenuMove(float x, float y);
     private static native void nativeReleaseAll();
     private static native boolean nativeInMenu();
+    private static native int nativeLatched();
     private static native void nativeToggleKeyboard();
     private static native void nativeToggleConsole();
     private static native void nativeTap(int action);
@@ -502,18 +503,30 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
         super.onDetachedFromWindow();
     }
 
-    // Follows the game in and out of its menus (no controls drawn over a menu).
+    // The actions that stay on (crouch, walk, a lean in Tap mode), as bits by action: their
+    // buttons stay lit (issue #19: walk is a toggle, but nothing showed it).
+    private int latched;
+
+    // Follows the game in and out of its menus (no controls drawn over a menu), and the
+    // actions that stay on.
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             boolean m;
+            int on;
             try {
                 m = nativeInMenu();
+                on = nativeLatched();
             } catch (UnsatisfiedLinkError e) {
                 m = true;  // the game's library isn't loaded yet
+                on = 0;
             }
             if (m != inMenu) {
                 inMenu = m;
                 if (m) releaseAll();
+                invalidate();
+            }
+            if (on != latched) {
+                latched = on;
                 invalidate();
             }
             handler.postDelayed(this, 100);
@@ -804,9 +817,10 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
                     nativeCommand(SLOT_COMMANDS[b.slot]);
                 } else if (b.command != null) {
                     nativeCommand(b.command);
-                } else if (b.action == USE) {
-                    // Use is held by the game: pressed for a moment, long enough for the game
-                    // to see it (a single frame isn't always: a door could be missed).
+                } else if (b.action == USE || b.action == CROUCH) {
+                    // Use and crouch are read by the game as a button going down (crouch: each
+                    // press crouches or stands up): pressed for a moment, long enough for the
+                    // game to see it (a single frame isn't always: a door could be missed).
                     nativeAction(b.action, true);
                     handler.postDelayed(() -> {
                         if (fingers.indexOfValue(b) < 0) nativeAction(b.action, false);
@@ -963,9 +977,12 @@ public class TouchControls extends View implements InputManager.InputDeviceListe
             if (edit ? !inEditor(b) : !shown(b)) continue;
             ghost = edit && b.hidden;  // hidden: faded in the editor
             halo(c, b);
-            fill.setColor(b.pressed ? Color.argb(a(120), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
+            // On (crouched, walking, leaning in Tap mode): lit, a little less than a press.
+            boolean on = !edit && b.action >= 0 && b.action < 32 && (latched & (1 << b.action)) != 0;
+            fill.setColor(b.pressed ? Color.argb(a(120), 200, 160, 70)
+                    : on ? Color.argb(a(90), 200, 160, 70) : Color.argb(a(55), 20, 22, 16));
             c.drawCircle(b.x, b.y, b.r, fill);
-            ring.setColor(b.pressed ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
+            ring.setColor(b.pressed || on ? Color.argb(a(220), 230, 190, 90) : Color.argb(a(110), 235, 228, 205));
             c.drawCircle(b.x, b.y, b.r, ring);
             label.setAlpha(a(210));
             if (b.twoLines) {

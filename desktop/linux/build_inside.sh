@@ -7,7 +7,7 @@
 set -e
 : "${SRC:?}" "${WORK:?}" "${OUT:?}"
 export SRC WORK OUT
-VERSION=${VERSION:-2.4.0}
+VERSION=${VERSION:-2.5.0}
 export VERSION
 STAGES=${STAGES:-deps engine inno launcher}
 mkdir -p "$WORK" "$OUT"

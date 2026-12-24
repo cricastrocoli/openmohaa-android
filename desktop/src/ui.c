@@ -428,6 +428,13 @@ void ui_youtube(SDL_FRect r) {
   SDL_RenderGeometry(R, NULL, v, 3, NULL, 0);
 }
 
+void ui_globe(SDL_FRect r, UiColor c) {
+  float s = r.h / 16, t = 1.4f * s;
+  ui_rrect_stroke((SDL_FRect) {r.x + 0.3f * s, r.y + 0.3f * s, 15.4f * s, 15.4f * s}, 7.7f * s, t, c);
+  ui_rrect_stroke((SDL_FRect) {r.x + 4.3f * s, r.y + 0.3f * s, 7.4f * s, 15.4f * s}, 3.7f * s, t, c);
+  ui_rect((SDL_FRect) {r.x + s, r.y + 7.3f * s, 14 * s, t}, c);
+}
+
 void ui_background(float w, float h, SDL_Texture* b) {
   SDL_SetRenderDrawBlendMode(R, SDL_BLENDMODE_BLEND);
   ui_rect((SDL_FRect) {0, 0, w, h}, UI_BG);

@@ -2,6 +2,7 @@
     <string name="app_name">OpenMoHAA Android</string>
     <string name="credits_title">OpenMoHAA Android</string>
     <string name="credits_port">Android port by cricastrocoli, developed with the help of generative AI: Claude (Anthropic) for the development, DeepSeek for reviewing the plan and the code.</string>
+    <string name="credits_support">Supported by cricas.net</string>
     <string name="credits_built_on_title">Built on free software</string>
     <string name="credits_built_on">OpenMoHAA, by the OpenMoHAA team (GPL-2.0)\nAndroid engine changes by emileb (GPL-2.0)\nioquake3 and the Quake III Arena engine by id Software (GPL-2.0)\nSDL2 (zlib) · OpenAL Soft (LGPL) · gl4es by ptitSeb (MIT)\nzlib · libjpeg (Independent JPEG Group) · libogg and libvorbis (Xiph.Org) · libmad · Recast Navigation\nGOG installer import: innoextract by Daniel Scharrer (zlib), with Boost, bzip2 and xz</string>
     <string name="credits_notice">Not affiliated with or endorsed by Electronic Arts. Medal of Honor is a trademark of Electronic Arts Inc. You need your own copy of the original game files.\nFree software under the GNU GPL 2.0: source at github.com/cricastrocoli/openmohaa-android</string>
@@ -45,12 +46,17 @@
     <string name="aspect_menus43">Menus in 4:3</string>
     <string name="aspect_43">4:3</string>
     <string name="setting_graphics">Graphics quality</string>
-    <string name="setting_graphics_desc">Lower is lighter on weaker devices: texture detail, filtering, shadows, detail at a distance, effects. Custom keeps what you set in the game\'s own menus.</string>
+    <string name="setting_graphics_desc">Very high is the best the game can look; lower is lighter on weaker devices (texture detail, filtering, shadows, model detail, effects). The game\'s own menus show what the preset chose, and you can change it there, but the preset comes back the next time the game starts. Custom keeps what you set in the game\'s menus.</string>
     <string name="graphics_custom">Custom</string>
     <string name="graphics_low">Low</string>
     <string name="graphics_medium">Medium</string>
     <string name="graphics_high">High</string>
     <string name="graphics_ultra">Very high</string>
+    <string name="setting_detail_distance">Object detail distance</string>
+    <string name="setting_detail_distance_desc">How far away trees, sandbags, soldiers and other models switch to their simpler versions. Original is the game\'s own distance; farther hides the switch but draws more, so it costs more on weaker devices and in open maps.</string>
+    <string name="detail_original">Original</string>
+    <string name="detail_far">Far (2×)</string>
+    <string name="detail_farthest">Farthest (4×)</string>
     <string name="setting_fps">Frame rate</string>
     <string name="setting_fps_desc">Up to 120 on 120 Hz screens. Lower saves battery.</string>
     <string name="setting_hud">HUD size</string>
@@ -128,6 +134,7 @@
     <string name="made_by_short">By <b>cricastrocoli</b></string>
     <string name="link_github">GitHub</string>
     <string name="link_youtube">YouTube</string>
+    <string name="link_site">cricas.net</string>
     <string name="link_failed">No app here can open %1$s</string>
     <string name="summary_short">%1$s · %2$s</string>
     <string name="campaign">Campaign</string>
@@ -246,7 +253,7 @@
     <string name="setting_buttons_aim">Buttons also aim</string>
     <string name="setting_buttons_aim_desc">On: a finger that drags from a button turns the view, so one thumb can fire and aim. Off: the buttons are only buttons, for playing with more fingers (claw grip).</string>
     <string name="setting_lean">Lean</string>
-    <string name="setting_lean_desc">Hold: you lean while you hold the button, as on a PC. Tap: one press leans, the next stands straight (moving does too). For the touch buttons and the controller (D-pad ← / → by default). In Spearhead and Breakthrough you lean only while standing still.</string>
+    <string name="setting_lean_desc">Hold: you lean while you hold the button, as on a PC. Tap: one press leans, the next stands straight, and you can move while leaning. For the touch buttons and the controller (D-pad ← / → by default). In Spearhead and Breakthrough you lean only while standing still.</string>
     <string name="setting_rumble">Rumble</string>
     <string name="setting_rumble_desc">The controller rumbles when you fire, get hit or something explodes nearby (with touch controls, the device does). The PC game has no rumble.</string>
     <string name="rumble_light">Light</string>

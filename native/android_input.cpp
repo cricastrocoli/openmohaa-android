@@ -5,9 +5,10 @@
 //
 // Aiming (right stick): radial dead zone, response curve, turn ramp at full deflection, rates
 // in degrees per second (independent of the frame rate), scaled down while zoomed like the
-// mouse. Moving (left stick): analog. Buttons: the game's own commands; crouch (L3) and walk
-// (R3) are click-on/click-off toggles. Start and Android's Back open the menu. In menus the
-// sticks move the pointer, A clicks and B goes back. Select + Start opens Android's keyboard.
+// mouse. Moving (left stick): analog. Buttons: the game's own commands; crouch (L3) is the
+// game's own toggle (each press crouches or stands up) and walk (R3) a click-on/click-off one.
+// Start and Android's Back open the menu. In menus the sticks move the pointer, A clicks and B
+// goes back. Select + Start opens Android's keyboard.
 //
 // Tunable with rp_* cvars (saved in the config):
 //   rp_aim_scale                overall aim speed, set by the launcher (1.0)
@@ -340,7 +341,11 @@ typedef struct {
 } Action;
 
 // The game's actions and their default buttons (Xbox naming, as the Retroid Pocket 6 reports
-// its buttons). Handhelds are awkward to hold buttons down on, so crouch and walk are toggles.
+// its buttons). Handhelds are awkward to hold buttons down on, so walk is a toggle. Crouch
+// needs none: the game itself crouches or stands up at each press (its state machine reacts to
+// the button going down, +CROUCH), so the button is only pressed and let go. (Holding it while
+// crouched, as before, made the second press do nothing and a loaded game stand up, as the held
+// button looked like a new press to it: issue #20.)
 // The launcher can move them to other buttons with rp_map ("jump=A,use=B,...").
 enum { A_JUMP = 0, A_CROUCH = 8, A_LEANLEFT = 12, A_LEANRIGHT = 13, A_MENU = 14, A_OBJECTIVES = 15, A_PREVWEAPON = 4, A_NEXTWEAPON = 5,
        A_QUICKSAVE = 16, A_QUICKLOAD = 17, A_COUNT = 18 };
@@ -353,7 +358,7 @@ static const Action actions[A_COUNT] = {
     {"nextweapon", B_RB,    NULL, "weapnext", NULL},
     {"altfire",    B_LT,    "+attacksecondary", NULL, NULL},
     {"fire",       B_RT,    "+attackprimary", NULL, NULL},
-    {"crouch",     B_L3,    NULL, NULL, "+movedown"},      // click on, click off
+    {"crouch",     B_L3,    "+movedown", NULL, NULL},      // the game toggles it on each press
     {"walk",       B_R3,    NULL, NULL, "+speed"},         // click on, click off
     {"grenade",    B_UP,    NULL, "useweaponclass grenade", NULL},
     {"holster",    B_DOWN,  NULL, "holster", NULL},
@@ -398,6 +403,11 @@ static bool actionDown(int act) {
     return actionButton[act] >= 0 && down[actionButton[act]];
 }
 static bool held[A_COUNT];     // an action's "+cmd" is active
+// A held action stays down at least this long: the game reads buttons 20 times a second, and a
+// quick click could come and go between two reads (a crouch or jump missed). Its release waits.
+#define MIN_PRESS_MS 120
+static Uint32 heldSince[A_COUNT];
+static bool releaseDue[A_COUNT]; // released early: let go once MIN_PRESS_MS have passed
 
 #ifdef __ANDROID__
 // The C and Z buttons as GameActivity sees them (bit 1 C, bit 2 Z).
@@ -449,6 +459,7 @@ static bool readButton(int b) {
 
 static void releaseHeld(void) {
     for (int i = 0; i < A_COUNT; i++) {
+        releaseDue[i] = false;
         if (!held[i]) continue;
         Cbuf_AddText(va("-%s\n", actions[i].hold + 1));
         held[i] = false;
@@ -482,16 +493,10 @@ static void actionChanged(int act, bool isDown) {
         escape(isDown);
         return;
     }
-    // Jump while crouched (crouch is a toggle): stand up instead, as jumping can't happen from
-    // a crouch here (the held crouch cancels it) and it would look as if jump crouched.
-    if (act == A_JUMP && isDown && toggled[A_CROUCH]) {
-        toggled[A_CROUCH] = false;
-        Cbuf_AddText(va("-%s\n", actions[A_CROUCH].toggle + 1));
-        return;
-    }
     // Lean as a toggle (the launcher's option; touch and controller): a press leans, the next
-    // stands straight; the other side's lean switches sides. Moving stands straight too (the
-    // game doesn't lean while moving; see IN_Android_Commands).
+    // stands straight; the other side's lean switches sides. Moving keeps it, as holding the
+    // button does: Allied Assault leans while moving, Spearhead and Breakthrough straighten up
+    // while the player moves and lean again on stopping (issue #22).
     if ((act == A_LEANLEFT || act == A_LEANRIGHT) && leanToggle && leanToggle->integer) {
         if (!isDown) return;
         int other = act == A_LEANLEFT ? A_LEANRIGHT : A_LEANLEFT;
@@ -502,8 +507,15 @@ static void actionChanged(int act, bool isDown) {
     }
     const Action* a = &actions[act];
     if (a->hold) {
-        if (isDown && !held[act]) { Cbuf_AddText(va("%s\n", a->hold)); held[act] = true; }
-        else if (!isDown && held[act]) { Cbuf_AddText(va("-%s\n", a->hold + 1)); held[act] = false; }
+        if (isDown && releaseDue[act]) releaseDue[act] = false;  // pressed again before the release
+        else if (isDown && !held[act]) {
+            Cbuf_AddText(va("%s\n", a->hold));
+            held[act] = true;
+            heldSince[act] = SDL_GetTicks();
+        } else if (!isDown && held[act]) {
+            if (SDL_GetTicks() - heldSince[act] < MIN_PRESS_MS) releaseDue[act] = true;
+            else { Cbuf_AddText(va("-%s\n", a->hold + 1)); held[act] = false; }
+        }
     } else if (a->press && isDown) {
         Cbuf_AddText(va("%s\n", a->press));
     } else if (a->toggle && isDown) {
@@ -512,9 +524,21 @@ static void actionChanged(int act, bool isDown) {
     }
 }
 
+// The held actions let go early (see MIN_PRESS_MS), released once their time has passed.
+static void releaseDueActions(void) {
+    Uint32 now = SDL_GetTicks();
+    for (int i = 0; i < A_COUNT; i++) {
+        if (!releaseDue[i] || now - heldSince[i] < MIN_PRESS_MS) continue;
+        releaseDue[i] = false;
+        if (held[i]) { Cbuf_AddText(va("-%s\n", actions[i].hold + 1)); held[i] = false; }
+    }
+}
+
 // Android's keyboard, opened or closed on the game's thread (IN_Android_Commands): by the
 // touch keyboard button, or by Select + Start (objectives + menu buttons) on a controller.
 static SDL_atomic_t keyboardToggle;
+
+#include "settings_menu.h"  // the settings menu over the game's pause menu
 
 static void buttonChanged(int b, bool isDown, bool menu) {
     int act = buttonAction[b];
@@ -525,6 +549,7 @@ static void buttonChanged(int b, bool isDown, bool menu) {
         SDL_AtomicSet(&keyboardToggle, 1);
         return;
     }
+    if (menu && settingsPad(b, isDown, act == A_MENU)) return;
     if (menu) {
         // Menus: A clicks, and RT too (the Deck's click when the trackpad is the mouse); B and
         // Start (or the menu button) go back, the D-pad is the arrows.
@@ -749,21 +774,8 @@ extern "C" void IN_Android_Commands(void) {
     bool menu = inMenu();
     touchInMenu = menu;
     applyTouch(menu);
+    releaseDueActions();
     updateRumble(menu);
-    // A toggled lean ends when the player moves (the stick, touch or controller).
-    if (!menu && leanToggle && leanToggle->integer && (held[A_LEANLEFT] || held[A_LEANRIGHT])) {
-        SDL_AtomicLock(&touchLock);
-        bool moving = fabsf(touchMoveX) > 0.2f || fabsf(touchMoveY) > 0.2f;
-        SDL_AtomicUnlock(&touchLock);
-        float dx, dy;
-        if (pad && stick(axis(SDL_CONTROLLER_AXIS_LEFTX), axis(SDL_CONTROLLER_AXIS_LEFTY),
-                         moveDead->value, 0.95f, &dx, &dy) > 0) moving = true;
-        if (moving) {
-            for (int i = A_LEANLEFT; i <= A_LEANRIGHT; i++) {
-                if (held[i]) { Cbuf_AddText(va("-%s\n", actions[i].hold + 1)); held[i] = false; }
-            }
-        }
-    }
     if (!pad) {
         if (menu != wasMenu) {
             releaseHeld();
@@ -816,11 +828,12 @@ extern "C" void IN_Android_Commands(void) {
     }
 #endif
     if (!menu || dt <= 0 || dt > 0.1f) return;
+    if (settingsOpen()) settingsStick();
     // Either stick moves the pointer, faster the further it's pushed.
     float x = axis(SDL_CONTROLLER_AXIS_LEFTX) + axis(SDL_CONTROLLER_AXIS_RIGHTX);
     float y = axis(SDL_CONTROLLER_AXIS_LEFTY) + axis(SDL_CONTROLLER_AXIS_RIGHTY);
     float dx, dy, n = stick(x, y, 0.15f, 0.95f, &dx, &dy);
-    if (n > 0) {
+    if (n > 0 && !settingsOpen()) {
         float speed = cursorSpeed->value * n * n * dt;
         cursorRemX += dx * speed;
         cursorRemY += dy * speed;
@@ -1199,6 +1212,14 @@ extern "C" int RP_MenuPointer(int* x, int* y) {
     } else {
         return 0;
     }
+    // Menus in 4:3 (r_pillarbox2d): the picture is a centred 4:3 area of the screen.
+    static cvar_t* pillarbox = Cvar_Get("r_pillarbox2d", "0", CVAR_TEMP);
+    const float W = cls.glconfig.vidWidth, H = cls.glconfig.vidHeight;
+    if (pillarbox->integer && W * 3 > H * 4) {
+        const float f = H * 4 / 3 / W;
+        fx = (fx - (1 - f) / 2) / f;
+        fx = fx < 0 ? 0 : fx > 1 ? 1 : fx;
+    }
     *x = (int) (fx * cls.glconfig.vidWidth);
     *y = (int) (fy * cls.glconfig.vidHeight);
     return 1;
@@ -1488,5 +1509,22 @@ Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeToggleConsole(JNIEnv*
 extern "C" JNIEXPORT jboolean JNICALL
 Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeInMenu(JNIEnv*, jclass) {
     return touchInMenu ? JNI_TRUE : JNI_FALSE;
+}
+
+// The actions that stay on after a press (crouch, walk, a lean in Tap mode), one bit each, so
+// the touch buttons can show it. Read from the UI thread: a frame late at worst.
+extern "C" JNIEXPORT jint JNICALL
+Java_io_github_cricastrocoli_openmohaa_TouchControls_nativeLatched(JNIEnv*, jclass) {
+    int mask = 0;
+    for (int i = 0; i < A_COUNT; i++) {
+        if (toggled[i]) mask |= 1 << i;
+    }
+    // Crouched: as the game has it (the button only toggles it there).
+    if (clc.state == CA_ACTIVE && (cl.snap.ps.pm_flags & PMF_DUCKED)) mask |= 1 << A_CROUCH;
+    if (leanToggle && leanToggle->integer) {
+        if (held[A_LEANLEFT]) mask |= 1 << A_LEANLEFT;
+        if (held[A_LEANRIGHT]) mask |= 1 << A_LEANRIGHT;
+    }
+    return mask;
 }
 #endif  // __ANDROID__

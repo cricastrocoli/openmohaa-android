@@ -1,5 +1,6 @@
 <resources>
     <string name="credits_port">Port para Android por cricastrocoli, desenvolvido com auxílio de IA generativa: Claude (Anthropic) no desenvolvimento e DeepSeek na revisão do planejamento e do código.</string>
+    <string name="credits_support">Apoio: cricas.net</string>
     <string name="credits_built_on_title">Feito com software livre</string>
     <string name="credits_built_on">OpenMoHAA, da equipe OpenMoHAA (GPL-2.0)\nAdaptações do motor para Android por emileb (GPL-2.0)\nioquake3 e o motor de Quake III Arena, da id Software (GPL-2.0)\nSDL2 (zlib) · OpenAL Soft (LGPL) · gl4es, de ptitSeb (MIT)\nzlib · libjpeg (Independent JPEG Group) · libogg e libvorbis (Xiph.Org) · libmad · Recast Navigation\nInstalação pelo instalador da GOG: innoextract, de Daniel Scharrer (zlib), com Boost, bzip2 e xz</string>
     <string name="credits_notice">Sem afiliação nem endosso da Electronic Arts. Medal of Honor é marca registrada da Electronic Arts Inc. É necessário ter os arquivos originais do jogo.\nSoftware livre sob a GNU GPL 2.0: código-fonte em github.com/cricastrocoli/openmohaa-android</string>
@@ -38,12 +39,17 @@
     <string name="aspect_menus43">Menus em 4:3</string>
     <string name="aspect_43">4:3</string>
     <string name="setting_graphics">Qualidade gráfica</string>
-    <string name="setting_graphics_desc">Menor é mais leve para aparelhos fracos: detalhe das texturas, filtragem, sombras, detalhe à distância, efeitos. Personalizado mantém o que você ajustou nos menus do próprio jogo.</string>
+    <string name="setting_graphics_desc">Muito alto é o melhor visual do jogo; menor é mais leve para aparelhos fracos (detalhe das texturas, filtragem, sombras, detalhe dos modelos, efeitos). Os menus do próprio jogo mostram o que a predefinição escolheu, e você pode mudar lá, mas a predefinição volta da próxima vez que o jogo abrir. Personalizado mantém o que você ajustou nos menus do jogo.</string>
     <string name="graphics_custom">Personalizado</string>
     <string name="graphics_low">Baixo</string>
     <string name="graphics_medium">Médio</string>
     <string name="graphics_high">Alto</string>
     <string name="graphics_ultra">Muito alto</string>
+    <string name="setting_detail_distance">Distância dos detalhes</string>
+    <string name="setting_detail_distance_desc">A que distância árvores, sacos de areia, soldados e outros modelos trocam para as versões mais simples. Original é a distância do próprio jogo; mais longe esconde a troca, mas desenha mais, então pesa mais em aparelhos fracos e em mapas abertos.</string>
+    <string name="detail_original">Original</string>
+    <string name="detail_far">Longe (2×)</string>
+    <string name="detail_farthest">Mais longe (4×)</string>
     <string name="setting_fps">Taxa de quadros</string>
     <string name="setting_fps_desc">Até 120 em telas de 120 Hz. Menos economiza bateria.</string>
     <string name="setting_hud">Tamanho do HUD</string>
@@ -235,7 +241,7 @@
     <string name="setting_buttons_aim">Botões também miram</string>
     <string name="setting_buttons_aim_desc">Ligado: o dedo que arrasta a partir de um botão gira a visão, para atirar e mirar com o mesmo polegar. Desligado: os botões são só botões, para jogar com mais dedos (pegada em garra).</string>
     <string name="setting_lean">Inclinar</string>
-    <string name="setting_lean_desc">Segurar: você inclina enquanto segura o botão, como no PC. Tocar: um toque inclina, o próximo volta (andar também volta). Vale para os botões de toque e para o controle (direcional ← / → no padrão). No Spearhead e no Breakthrough, só inclina com você parado.</string>
+    <string name="setting_lean_desc">Segurar: você inclina enquanto segura o botão, como no PC. Tocar: um toque inclina, o próximo volta, e dá para andar inclinado. Vale para os botões de toque e para o controle (direcional ← / → no padrão). No Spearhead e no Breakthrough, só inclina com você parado.</string>
     <string name="setting_rumble">Vibração</string>
     <string name="setting_rumble_desc">O controle vibra quando você atira, leva um tiro ou algo explode perto (com os controles de toque, o aparelho vibra). O jogo de PC não tem vibração.</string>
     <string name="rumble_light">Fraca</string>

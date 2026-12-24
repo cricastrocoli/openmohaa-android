@@ -67,6 +67,8 @@ void ui_picture(SDL_Texture* t, SDL_FRect r, float alpha);
 
 // The YouTube mark: a red rounded box with a white triangle.
 void ui_youtube(SDL_FRect r);
+// A globe, for the website's link.
+void ui_globe(SDL_FRect r, UiColor c);
 // The page background: a picture from the player's own game files (NULL: none yet), blurred
 // and dimmed under the shade, as the Android launcher.
 void ui_background(float w, float h, SDL_Texture* picture);

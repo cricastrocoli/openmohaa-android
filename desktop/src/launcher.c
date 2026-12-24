@@ -31,6 +31,7 @@
 #endif
 #define GITHUB_URL "https://github.com/cricastrocoli/openmohaa-android"
 #define YOUTUBE_URL "https://www.youtube.com/@cricas"
+#define SITE_URL "https://cricas.net"
 
 // ---- Options (launcher.txt: "name value" lines) --------------------------------------------
 
@@ -50,18 +51,20 @@ static const int kTrackpad[] = {25, 50, 75, 100, 125, 150, 200, 250};
 #define TRACKPAD_DEFAULT 3  // 100%
 
 // Graphics presets, as on Android (Prefs.GRAPHICS): 0 custom (the game's own menus), then low,
-// medium, high and very high. Each sets the same cvars. Real OpenGL here: very high also gets
-// 4x multisampling.
+// medium, high and very high. Each sets the same cvars, with values the game's own menus know
+// (see Prefs.java). Real OpenGL here: very high also gets 4x multisampling.
 static const char* const kGraphicsCvars[] = {
   "r_picmip", "r_textureMode", "r_ext_texture_filter_anisotropic", "r_ext_max_anisotropy",
-  "r_ext_multisample", "r_lodscale", "r_subdivisions", "cg_shadows", "r_flares", "r_drawSun",
-  "cg_effectdetail", "cg_marks_max", "vss_maxcount"};
-static const char* const kGraphics[][13] = {
-  {"1", "GL_LINEAR_MIPMAP_NEAREST", "0", "2", "0", "0.6", "8", "0", "0", "0", "0.4", "64", "4"},
-  {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "0.9", "4", "1", "0", "0", "0.7", "128", "7"},
-  {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "1.1", "3", "1", "0", "0", "1.0", "256", "10"},
-  {"0", "GL_LINEAR_MIPMAP_LINEAR", "1", "8", "4", "1.6", "2", "1", "1", "1", "1.0", "512", "16"},
+  "r_ext_multisample", "r_lodscale", "r_lodcap", "r_lodviewmodelcap", "r_subdivisions",
+  "cg_shadows", "r_flares", "r_drawSun", "cg_effectdetail", "cg_marks_max", "vss_maxcount"};
+static const char* const kGraphics[][15] = {
+  {"1", "GL_LINEAR_MIPMAP_NEAREST", "0", "2", "0", "0.55", "0.5", "0.55", "10", "0", "0", "0", "0.5", "64", "22"},
+  {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "0.9", "0.9", "0.9", "4", "1", "0", "0", "0.7", "128", "20"},
+  {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "1.1", "1.0", "1.0", "3", "1", "0", "0", "1.0", "256", "10"},
+  {"0", "GL_LINEAR_MIPMAP_LINEAR", "1", "8", "4", "1.1", "1.0", "1.0", "2", "2", "1", "1", "1.0", "512", "10"},
 };
+// Object detail distance (rp_loddistance): the game's own, twice and four times as far.
+static const char* const kDetailDistances[] = {"1", "2", "4"};
 
 // The game's actions (as android_input.cpp names them in rp_map) and their default buttons.
 #define NACTIONS 18
@@ -88,7 +91,7 @@ typedef struct { char key[32]; int value; } Setting;
 
 typedef enum { P_HOME, P_SETTINGS, P_CONTROLS, P_FILES, P_MODS, P_BRIGHTNESS, P_UPDATE } Page;
 
-enum { H_CHIP0, H_PLAY = H_CHIP0 + GD_GAMES, H_SETTINGS, H_CONTROLS, H_FILES, H_MODS, H_GITHUB, H_YOUTUBE, H_UPDATE, H_COUNT };
+enum { H_CHIP0, H_PLAY = H_CHIP0 + GD_GAMES, H_SETTINGS, H_CONTROLS, H_FILES, H_MODS, H_GITHUB, H_YOUTUBE, H_SITE, H_UPDATE, H_COUNT };
 
 // Row ids on the list pages.
 enum {
@@ -96,7 +99,7 @@ enum {
   R_AIMASSIST, R_AIM, R_MOUSE, R_INVERT, R_GARAND, R_LANGUAGE,
   R_LEAN, R_CAMPAIGN_LEAN, R_RUMBLE, R_RESET, R_GYRO, R_GYRO_WHEN, R_TRACKPAD, R_TRACKBALL,
   R_STATUS, R_INSTALL_PICK, R_COPY_PICK, R_SAVES_IMPORT, R_SAVES_EXPORT, R_OPEN_FOLDER,
-  R_MODS_IMPORT, R_BRIGHT_SLIDER, R_SHORTCUT, R_UPDATE_NOW, R_UPDATE_LATER,
+  R_MODS_IMPORT, R_BRIGHT_SLIDER, R_SHORTCUT, R_UPDATE_NOW, R_UPDATE_LATER, R_DETAIL,
   R_ACTION = 2000,   // + the action
   R_INSTALL = 3000,  // + the installer found
   R_COPY = 3100,     // + the folder found
@@ -205,6 +208,25 @@ static void saveSettings(void) {
   fclose(f);
 }
 
+// What the player changed in the game's settings menu (native/settings_menu.h), which writes
+// "name value" lines to this file: read when the game ends, or at the next start if the launcher
+// was closed with the game.
+static void gameSettingsPath(char* out, size_t size) { SDL_snprintf(out, size, "%s/ingame.txt", gd_root()); }
+
+static void mergeGameSettings(void) {
+  if(testRun) return;
+  char path[1200], name[32];
+  int v;
+  bool any = false;
+  gameSettingsPath(path, sizeof(path));
+  FILE* f = fopen(path, "r");
+  if(f == NULL) return;
+  while(fscanf(f, "%31s %d", name, &v) == 2) { put(name, v); any = true; }
+  fclose(f);
+  if(any) saveSettings();
+  remove(path);
+}
+
 static void loadSettings(void) {
   L.setCount = 0;
   char* text = SDL_LoadFile(L.settingsPath, NULL);
@@ -219,6 +241,7 @@ static void loadSettings(void) {
     }
     SDL_free(text);
   }
+  mergeGameSettings();
   // First run: what suits the screen. A 4:3 screen starts in 4:3; the frame rate follows the
   // screen's (60 on the Deck's LCD, 90 on the OLED); graphics start at very high (the Deck
   // runs it easily), the language at Steam's (or the system's).
@@ -1146,6 +1169,8 @@ static float creditsBlock(float W2, float H2, float y0, bool draw, float alpha) 
   creditsLine(cx, &y, maxW, 30, true, title, S(S_credits_title));
   y += dp(14);
   creditsLine(cx, &y, maxW, 16, false, body, S(S_credits_port));
+  y += dp(10);
+  creditsLine(cx, &y, maxW, 14, true, title, S(S_credits_support));
   y += dp(22);
   creditsLine(cx, &y, maxW, 14, true, head, S(S_credits_built_on_title));
   y += dp(6);
@@ -1239,6 +1264,7 @@ static void play(void) {
   int g = get("graphics", 4);
   if(g > 0 && g <= (int) SDL_arraysize(kGraphics))
     for(size_t i = 0; i < SDL_arraysize(kGraphicsCvars); i++) arg(a, &n, kGraphicsCvars[i], kGraphics[g - 1][i]);
+  arg(a, &n, "rp_loddistance", kDetailDistances[clampi(get("detail", 0), 3)]);
   arg(a, &n, "rp_menu43", get("aspect", 0) == 1 ? "1" : "0");
   SDL_snprintf(fmt, sizeof(fmt), "%.2f", kHudSizes[clampi(get("hud", 1), 3)] / 100.0f);
   arg(a, &n, "rp_hudscale", fmt);
@@ -1271,6 +1297,7 @@ static void play(void) {
   SDL_snprintf(fmt, sizeof(fmt), "%.1f", 0.6f * kTrackpad[clampi(get("trackpad_speed", TRACKPAD_DEFAULT), (int) SDL_arraysize(kTrackpad))]);
   arg(a, &n, "rp_trackpad", fmt);
   arg(a, &n, "rp_trackball", on("trackball") ? "1" : "0");
+  arg(a, &n, "rp_lang", on("language") ? "pt" : "en");
   // The controller is ours (android_input.cpp), not the engine's own joystick code.
   arg(a, &n, "in_joystick", "0");
   char map[600] = "";
@@ -1294,6 +1321,9 @@ static void play(void) {
     // (android_input.cpp picks it over the virtual one).
     unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES");
     unsetenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT");
+    char changed[1200];
+    gameSettingsPath(changed, sizeof(changed));
+    setenv("RP_SETTINGS_FILE", changed, 1);
     // On a scaled desktop the game draws at the screen's real pixels (engine sdl_glimp.c,
     // RP_SCALE) and on Wayland itself: through XWayland it would be drawn at the scaled size
     // and stretched, and the mouse would move less.
@@ -1326,6 +1356,7 @@ static void play(void) {
     }
     SDL_Delay(100);
   }
+  mergeGameSettings();
   SDL_ShowWindow(L.window);
   SDL_RaiseWindow(L.window);
   // Buttons held when the game closed shouldn't act here.
@@ -1417,6 +1448,8 @@ static void buildSettings(void) {
   option(R_ASPECT, S_setting_aspect, S_setting_aspect_desc, S(aspects[clampi(get("aspect", 0), 3)]));
   static const int graphics[5] = {S_graphics_custom, S_graphics_low, S_graphics_medium, S_graphics_high, S_graphics_ultra};
   option(R_GRAPHICS, S_setting_graphics, S_setting_graphics_desc, S(graphics[clampi(get("graphics", 4), 5)]));
+  static const int details[3] = {S_detail_original, S_detail_far, S_detail_farthest};
+  option(R_DETAIL, S_setting_detail_distance, S_setting_detail_distance_desc, S(details[clampi(get("detail", 0), 3)]));
   option(R_BRIGHTNESS, S_setting_brightness, S_setting_brightness_desc, percent((int) SDL_roundf(gamma() * 100)));
   option(R_FPS, S_setting_fps, S_setting_fps_desc, fpsLabel());
   option(R_HUD, S_setting_hud, S_setting_hud_desc, percent(kHudSizes[clampi(get("hud", 1), 3)]));
@@ -1804,6 +1837,7 @@ static void rowActivate(int id, int dir, bool chosen) {
     case R_RESOLUTION: put("resolution", wrap(get("resolution", 0) + s, (int) SDL_arraysize(kResolutions))); break;
     case R_ASPECT: put("aspect", wrap(get("aspect", 0) + s, 3)); break;
     case R_GRAPHICS: put("graphics", wrap(get("graphics", 4) + s, 5)); break;
+    case R_DETAIL: put("detail", wrap(get("detail", 0) + s, 3)); break;
     case R_BRIGHTNESS:
       if(chosen && dir == 0) { showPage(P_BRIGHTNESS); return; }
       put("brightness", clampi(get("brightness", 2) + s, (int) SDL_arraysize(kBrightness)));
@@ -1887,6 +1921,7 @@ static void homeActivate(int f) {
     case H_MODS: showPage(P_MODS); break;
     case H_GITHUB: openLink(GITHUB_URL); break;
     case H_YOUTUBE: openLink(YOUTUBE_URL); break;
+    case H_SITE: openLink(SITE_URL); break;
     case H_UPDATE: if(U.available) showUpdatePage(); break;
   }
 }
@@ -1971,8 +2006,8 @@ static void drawHeader(void) {
 static float footerTop(void) { return H - dp(16) - (ui_line(13) + dp(10)); }
 
 static float footerLink(float x, float y, int which, bool focus, SDL_FRect* out) {
-  const char* label = which == H_GITHUB ? S(S_link_github) : S(S_link_youtube);
-  float iconW = which == H_GITHUB ? dp(16) : dp(22);
+  const char* label = which == H_GITHUB ? S(S_link_github) : which == H_SITE ? S(S_link_site) : S(S_link_youtube);
+  float iconW = which == H_YOUTUBE ? dp(22) : dp(16);
   float w = dp(10) + iconW + dp(7) + ui_text_width(13, true, label) + dp(12), h = ui_line(13) + dp(10);
   SDL_FRect r = {x, y, w, h};
   *out = r;
@@ -1987,6 +2022,8 @@ static float footerLink(float x, float y, int which, bool focus, SDL_FRect* out)
       ui_picture(gh, (SDL_FRect) {x + dp(10), iy, dp(16), dp(16)}, 1);
       SDL_SetTextureColorMod(gh, 255, 255, 255);
     }
+  } else if(which == H_SITE) {
+    ui_globe((SDL_FRect) {x + dp(10), iy, dp(16), dp(16)}, focus ? UI_TEXT_ON_FOCUS : UI_INK);
   } else {
     ui_youtube((SDL_FRect) {x + dp(10), iy, dp(22), dp(16)});
   }
@@ -2017,6 +2054,9 @@ static void drawFooter(void) {
   float vw = ui_text_width(12, false, ver);
   ui_text(right - vw, y + (h - ui_line(12)) / 2, 12, false, UI_INK_DIM, ver);
   right -= vw + dp(6);
+  float sw = dp(10) + dp(16) + dp(7) + ui_text_width(13, true, S(S_link_site)) + dp(12);
+  footerLink(right - sw, y, H_SITE, L.page == P_HOME && L.homeFocusShown && L.homeFocus == H_SITE, &L.homeRect[H_SITE]);
+  right -= sw + dp(6);
   float ytw = dp(10) + dp(22) + dp(7) + ui_text_width(13, true, S(S_link_youtube)) + dp(12);
   footerLink(right - ytw, y, H_YOUTUBE, L.page == P_HOME && L.homeFocusShown && L.homeFocus == H_YOUTUBE, &L.homeRect[H_YOUTUBE]);
   right -= ytw + dp(6);
@@ -2083,7 +2123,8 @@ static void drawHome(SDL_FRect area) {
   float grow = tall ? 1.15f : 1;
   float chipH = ui_line(14) + dp(10);
   float cardH = dp(98 * grow), bigH = 2 * cardH + dp(14);
-  float total = ui_line(34) + dp(4) + ui_line(15) + dp(10) + (ready ? chipH + dp(18) : dp(12)) + bigH;
+  float missingH = ready ? 0 : ui_wrap(0, 0, W2 * 0.9f, 15, false, UI_INK_DIM, S(S_home_missing_sub), 2, false);
+  float total = ui_line(34) + dp(4) + (ready ? ui_line(15) + dp(10) + chipH + dp(18) : missingH + dp(12)) + bigH;
   float y = area.y + SDL_max(0.0f, (area.h - total) / 2);
   ui_text(area.x, y, 34, true, UI_INK, S(ready ? S_home_ready : S_home_missing));
   y += ui_line(34) + dp(4);
@@ -2093,7 +2134,7 @@ static void drawHome(SDL_FRect area) {
     ui_text_fit(area.x, y, W2, 15, false, UI_INK_DIM, summary);
     y += ui_line(15) + dp(10);
   } else {
-    y += ui_wrap(area.x, y, W2 * 0.9f, 15, false, UI_INK_DIM, S(S_home_missing_sub), 2, true) + dp(12) - ui_line(15);
+    y += ui_wrap(area.x, y, W2 * 0.9f, 15, false, UI_INK_DIM, S(S_home_missing_sub), 2, true) + dp(12);
   }
   bool show = L.homeFocusShown;
   if(ready) {

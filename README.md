@@ -17,15 +17,24 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.4.
+🆕 marks what's new in 2.5.
 
-- 🆕 **Steam Deck**: there's now a Steam Deck edition, with gyro aiming, the trackpad as a
+- 🆕 **Much faster**: each frame takes less than half the processor work it did. On a Retroid
+  Pocket 6 with Very high graphics, the Omaha landing went from 82 to 120 FPS, the screen's
+  limit, with the same picture.
+- 🆕 **Settings menu inside the game**: pause and press Y (or tap **Settings**) to change the
+  frame rate, aim, gyro, rumble and more without leaving the mission.
+- 🆕 **Object detail distance**: trees, sandbags, soldiers and other models can keep their
+  detailed versions 2 or 4 times farther away.
+- 🆕 **Crouch, walk and lean buttons light up** while they're on, and a tapped lean no longer ends
+  when you move.
+- **Steam Deck** (2.4): there's now a Steam Deck edition, with gyro aiming, the trackpad as a
   mouse, the back buttons and Add to Steam:
   [OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck).
-- 🆕 **Quick save and quick load buttons**: give them any button on the Controls page,
+- **Quick save and quick load buttons** (2.4): give them any button on the Controls page,
   including the extra **C** and **Z** buttons of the Retroid Pocket 6 and Pocket Nova.
-- 🆕 **Gyro only while a button is held** (LT, say, to aim down the sights), or always.
-- 🆕 **Rumble on the mounted and truck machine guns**, and smoother gyro aiming.
+- **Gyro only while a button is held** (2.4; LT, say, to aim down the sights), or always.
+- **Rumble on the mounted and truck machine guns** (2.4), and smoother gyro aiming.
 - **Rumble** (2.3): the controller rumbles when you fire, get hit or something explodes nearby
   (with touch controls, the device does). Light, strong or off.
 - **More touch buttons** (2.3): walk, holster, drop the weapon and WEAPON 6 (heavy weapons, such
@@ -185,8 +194,11 @@ Everything below was made for this Android version:
   wider screens, so the turn rate is adjusted for the picture's aspect ratio (16:9 being the
   reference).
 - **Graphics presets** set texture detail and filtering, level of detail, shadows,
-  effects, decals and smoke. A new install starts on High (the game's defaults); if you
+  effects, decals and smoke. Very high is the best the game can look. A new install starts on High (the game's defaults); if you
   already played, Custom keeps what you set in the game's own menus.
+- 🆕 **Object detail distance** sets how far away models switch to their simpler versions: the
+  game's own distance (the default), 2 or 4 times farther. Farther draws more, so it costs
+  more on weaker devices.
 - **Brightness** has its own page: a scene from your saved games (the game keeps a
   picture with each save; the darkest comes first) brightens or darkens as you slide, the way
   the game will look. Tap the picture or use LB / RB for another scene. On Android the game
@@ -225,27 +237,27 @@ Defaults (every button can be changed on the **Controls** page):
 | Start | Menu |
 | Select | Objectives |
 | Select + LB / Select + RB | Quick save / quick load |
-| 🆕 Your choice (none by default) | Quick save / quick load, on their own buttons |
+| Your choice (none by default) | Quick save / quick load, on their own buttons |
 | Select + Start | On-screen keyboard (open / close) |
 | Android Back button | Menu |
 
 Crouch and walk are **toggles** rather than held, which is easier on a handheld. **Lean**
 is held, as on a PC; the **Lean** option on the Controls page makes it a toggle too (a press
-leans, the next, or moving, stands straight), for the controller and the touch buttons.
+leans, the next stands straight, 🆕 and you can move while leaning), for the controller and the touch buttons.
 Allied Assault has no leaning in its campaign, as on a PC (only in multiplayer); turn on
 **Lean in the Allied Assault campaign** on the Controls page to lean there too. In Spearhead
 and Breakthrough you lean only while standing still.
 
-🆕 **Quick save** and **quick load** are on the Controls page too, with no button to start
+**Quick save** and **quick load** are on the Controls page too, with no button to start
 with: give them any button, such as the extra **C** and **Z** buttons of the Retroid Pocket 6
 (at the back) and Pocket Nova (on top).
 
-🆕 **Gyro aiming on**: always, or only while a controller button is held (LT, RT, LB, RB, L3,
+**Gyro aiming on**: always, or only while a controller button is held (LT, RT, LB, RB, L3,
 R3, C or Z). The button keeps its own action too: with LT, the gyro aims while you aim down the
 sights.
 
 **Rumble** (Controls page): **Light** (default), **Strong** or **Off**. The controller rumbles
-when you fire (rockets hardest, machine guns lightly, 🆕 mounted and truck guns too), get hit (more for a harder hit) or
+when you fire (rockets hardest, machine guns lightly, mounted and truck guns too), get hit (more for a harder hit) or
 something explodes nearby. With touch controls, the device rumbles instead. The PC game has no
 rumble.
 

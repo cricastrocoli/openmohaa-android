@@ -29,8 +29,11 @@ public final class Prefs {
 
     private final SharedPreferences p;
 
+    @SuppressWarnings("deprecation")
     public Prefs(Context c) {
-        p = c.getSharedPreferences("launcher", Context.MODE_PRIVATE);
+        // The game runs in a process of its own and saves here too (its settings menu): this
+        // mode reads the file again when another process changed it.
+        p = c.getSharedPreferences("launcher", Context.MODE_MULTI_PROCESS);
     }
 
     public int resolution() { return clamp(p.getInt("resolution", 0), RESOLUTIONS.length); }
@@ -152,19 +155,34 @@ public final class Prefs {
     // Graphics presets: 0 custom (the game's own settings, as set in its menus), then low,
     // medium, high (the game's defaults) and very high. Each sets the same cvars, so moving
     // between presets leaves nothing behind. The resolution is a setting of its own.
+    // Every value the game's own menus show (Advanced options) is one of theirs, set as they set
+    // it, so they name it: model detail (r_lodscale, r_lodcap, r_lodviewmodelcap together),
+    // effects (cg_effectdetail with vss_maxcount: lower is more, smaller smoke puffs), curves
+    // (r_subdivisions) and shadows (2, Complex: the feet's shadows from the nearby lights; no
+    // stencil shadows on Android). Issue #18.
     public static final String[] GRAPHICS_CVARS = {
             "r_picmip", "r_textureMode", "r_ext_texture_filter_anisotropic", "r_ext_max_anisotropy",
-            "r_ext_multisample", "r_lodscale", "r_subdivisions", "cg_shadows", "r_flares", "r_drawSun",
-            "cg_effectdetail", "cg_marks_max", "vss_maxcount"};
+            "r_ext_multisample", "r_lodscale", "r_lodcap", "r_lodviewmodelcap", "r_subdivisions",
+            "cg_shadows", "r_flares", "r_drawSun", "cg_effectdetail", "cg_marks_max", "vss_maxcount"};
     public static final String[][] GRAPHICS = {
             null,
-            {"1", "GL_LINEAR_MIPMAP_NEAREST", "0", "2", "0", "0.6", "8", "0", "0", "0", "0.4", "64", "4"},
-            {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "0.9", "4", "1", "0", "0", "0.7", "128", "7"},
-            {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "1.1", "3", "1", "0", "0", "1.0", "256", "10"},
+            // Model detail High, curves Low, no shadows, effects Low.
+            {"1", "GL_LINEAR_MIPMAP_NEAREST", "0", "2", "0", "0.55", "0.5", "0.55", "10", "0", "0", "0", "0.5", "64", "22"},
+            // Model detail Higher, curves Medium, simple shadows, effects Medium.
+            {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "0.9", "0.9", "0.9", "4", "1", "0", "0", "0.7", "128", "20"},
+            // The game's own: model detail Highest, curves High, simple shadows, effects Max.
+            {"0", "GL_LINEAR_MIPMAP_LINEAR", "0", "2", "0", "1.1", "1.0", "1.0", "3", "1", "0", "0", "1.0", "256", "10"},
+            // Everything at its best: curves Higher, complex shadows, flares and the sun.
             // (No multisample antialiasing: requested through gl4es on Android it showed no
             // difference on a Retroid Pocket Nova, only a cost.)
-            {"0", "GL_LINEAR_MIPMAP_LINEAR", "1", "8", "0", "1.6", "2", "1", "1", "1", "1.0", "512", "16"},
+            {"0", "GL_LINEAR_MIPMAP_LINEAR", "1", "8", "0", "1.1", "1.0", "1.0", "2", "2", "1", "1", "1.0", "512", "10"},
     };
+
+    // How much further away models switch to their simpler versions (rp_loddistance): the
+    // game's own distance, twice and four times as far (issue #21).
+    public static final int[] DETAIL_DISTANCES = {1, 2, 4};
+    public int detailDistance() { return clamp(p.getInt("detailDistance", 0), DETAIL_DISTANCES.length); }
+    public void setDetailDistance(int v) { p.edit().putInt("detailDistance", v).apply(); }
 
     public static final int[] HUD_SIZES = {100, 125, 150};
     public int hudSize() { return clamp(p.getInt("hudSize", 1), HUD_SIZES.length); }  // 125%
@@ -215,6 +233,23 @@ public final class Prefs {
         return r[0] == 0 ? new int[]{screenW, screenH} : r;
     }
 
+    // A setting changed in the game's settings menu (native/settings_menu.h): its name here and
+    // its choice's index. Written at once, as the game's process may be killed.
+    public void saveFromGame(String key, int index) {
+        SharedPreferences.Editor e = p.edit();
+        switch (key) {
+            case "invertAim": case "aimAssist": case "leanToggle": case "campaignLean": case "garandReload":
+                e.putBoolean(key, index != 0);
+                break;
+            case "frameRate": case "detailDistance": case "aimSpeed": case "gyroMode": case "rumble":
+                e.putInt(key, index);
+                break;
+            default:
+                return;
+        }
+        e.commit();
+    }
+
     public String[] gameArguments(int screenW, int screenH) {
         List<String> a = new ArrayList<>();
         int[] r = renderSize(screenW, screenH);
@@ -229,6 +264,7 @@ public final class Prefs {
         if (g != null) {
             for (int i = 0; i < g.length; i++) set(a, GRAPHICS_CVARS[i], g[i]);
         }
+        set(a, "rp_loddistance", Integer.toString(DETAIL_DISTANCES[detailDistance()]));
         set(a, "rp_menu43", aspect() == 1 ? "1" : "0");
         set(a, "rp_hudscale", Float.toString(HUD_SIZES[hudSize()] / 100f));
         set(a, "com_maxfps", Integer.toString(FRAME_RATES[frameRate()]));
@@ -241,6 +277,7 @@ public final class Prefs {
         set(a, "rp_lean_toggle", leanToggle() ? "1" : "0");
         set(a, "g_splean", campaignLean() ? "1" : "0");
         set(a, "rp_rumble", Integer.toString(rumble()));
+        set(a, "rp_lang", "pt".equals(java.util.Locale.getDefault().getLanguage()) ? "pt" : "en");
         set(a, "rp_gyrohold", GYRO_HOLD[gyroHold()]);
         StringBuilder map = new StringBuilder();
         for (int i = 0; i < ACTIONS.length; i++) {

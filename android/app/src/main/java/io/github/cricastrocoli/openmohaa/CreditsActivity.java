@@ -45,6 +45,7 @@ public class CreditsActivity extends Activity {
 
         column.addView(text(R.string.credits_title, 30, Color.rgb(232, 226, 205), true, 0));
         column.addView(text(R.string.credits_port, 16, Color.rgb(214, 208, 188), false, dp(14)));
+        column.addView(text(R.string.credits_support, 14, Color.rgb(232, 226, 205), true, dp(10)));
         column.addView(text(R.string.credits_built_on_title, 14, Color.rgb(176, 150, 92), true, dp(26)));
         column.addView(text(R.string.credits_built_on, 13, Color.rgb(170, 166, 150), false, dp(6)));
         column.addView(text(R.string.credits_notice, 12, Color.rgb(128, 125, 114), false, dp(22)));

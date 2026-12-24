@@ -16,16 +16,25 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.4.
+🆕 marca o que é novo na 2.5.
 
-- 🆕 **Steam Deck**: agora existe uma edição para Steam Deck, com mira por giroscópio, o
+- 🆕 **Muito mais rápido**: cada quadro exige menos da metade do trabalho do processador. Num
+  Retroid Pocket 6 com gráficos em Muito alto, o desembarque em Omaha foi de 82 para 120 FPS, o
+  limite da tela, com a mesma imagem.
+- 🆕 **Menu de ajustes dentro do jogo**: pause e aperte Y (ou toque em **Ajustes**) para mudar
+  a taxa de quadros, a mira, o giroscópio, a vibração e mais, sem sair da missão.
+- 🆕 **Distância dos detalhes**: árvores, sacos de areia, soldados e outros modelos podem manter
+  a versão detalhada 2 ou 4 vezes mais longe.
+- 🆕 **Os botões de agachar, andar devagar e inclinar ficam acesos** enquanto estão ligados, e
+  andar não cancela mais a inclinação por toque.
+- **Steam Deck** (2.4): agora existe uma edição para Steam Deck, com mira por giroscópio, o
   trackpad como mouse, os botões traseiros e Adicionar à Steam:
   [OpenMoHAA Steam Deck](https://github.com/cricastrocoli/openmohaa-steamdeck).
-- 🆕 **Botões de salvamento e carregamento rápido**: dê a eles qualquer botão na página
+- **Botões de salvamento e carregamento rápido** (2.4): dê a eles qualquer botão na página
   Controles, inclusive os botões extras **C** e **Z** do Retroid Pocket 6 e do Pocket Nova.
-- 🆕 **Giroscópio só enquanto um botão é segurado** (o LT, por exemplo, para mirar pela alça),
+- **Giroscópio só enquanto um botão é segurado** (2.4; o LT, por exemplo, para mirar pela alça),
   ou sempre.
-- 🆕 **Vibração nas metralhadoras fixas e na do caminhão**, e mira por giroscópio mais suave.
+- **Vibração nas metralhadoras fixas e na do caminhão** (2.4), e mira por giroscópio mais suave.
 - **Vibração** (2.3): o controle vibra quando você atira, leva um tiro ou algo explode perto (com
   os controles de toque, o aparelho vibra). Fraca, forte ou desligada.
 - **Mais botões de toque** (2.3): andar, guardar e soltar a arma, e ARMA 6 (armas pesadas, como a
@@ -189,8 +198,11 @@ Tudo abaixo foi feito para esta versão Android:
   referência).
 - **Presets gráficos** ajustam o detalhe e a filtragem das texturas, o nível de detalhe, as
   sombras, os efeitos, as marcas de tiro e a fumaça. Uma instalação nova começa no Alto (o
-  padrão do jogo); se você já jogava, o Personalizado mantém o que você ajustou nos menus do
+  padrão do jogo), e o Muito alto é o melhor visual; se você já jogava, o Personalizado mantém o que você ajustou nos menus do
   jogo.
+- 🆕 **Distância dos detalhes**: a que distância os modelos trocam para as versões mais simples.
+  A do próprio jogo (o padrão), 2 ou 4 vezes mais longe. Mais longe desenha mais, então pesa
+  mais em aparelhos fracos.
 - O **Brilho** tem uma página própria: uma cena dos seus saves (o jogo guarda uma imagem
   junto com cada save; a mais escura vem primeiro) clareia ou escurece conforme você desliza,
   do jeito que o jogo vai ficar. Toque na imagem ou use LB / RB para trocar de cena. No
@@ -230,28 +242,28 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 | Start | Menu |
 | Select | Objetivos |
 | Select + LB / Select + RB | Salvamento rápido / carregamento rápido |
-| 🆕 Você escolhe (nenhum por padrão) | Salvamento / carregamento rápido, em botões próprios |
+| Você escolhe (nenhum por padrão) | Salvamento / carregamento rápido, em botões próprios |
 | Select + Start | Teclado na tela (abrir / fechar) |
 | Botão Voltar do Android | Menu |
 
 Agachar e andar devagar funcionam como **liga/desliga** em vez de segurar, que é mais
 confortável num portátil. **Inclinar** é segurando, como no PC; a opção **Inclinar**, na
-página Controles, faz funcionar como liga/desliga também (um toque inclina, o próximo, ou
-andar, volta), no controle e nos botões de toque. O Allied Assault não tem inclinação na
+página Controles, faz funcionar como liga/desliga também (um toque inclina, o
+próximo volta, 🆕 e dá para andar inclinado), no controle e nos botões de toque. O Allied Assault não tem inclinação na
 campanha, como no PC (só no multiplayer); ligue **Inclinar na campanha do Allied Assault**, na
 página Controles, para inclinar lá também. No Spearhead e no Breakthrough, só inclina com você
 parado.
 
-🆕 **Salvamento rápido** e **carregamento rápido** também estão na página Controles, sem botão
+**Salvamento rápido** e **carregamento rápido** também estão na página Controles, sem botão
 no começo: dê a eles qualquer botão, como os botões extras **C** e **Z** do Retroid Pocket 6
 (na traseira) e do Pocket Nova (em cima).
 
-🆕 **Giroscópio ativo**: sempre, ou só enquanto um botão do controle é segurado (LT, RT, LB, RB,
+**Giroscópio ativo**: sempre, ou só enquanto um botão do controle é segurado (LT, RT, LB, RB,
 L3, R3, C ou Z). O botão continua com a própria ação: com o LT, o giroscópio mira enquanto você
 mira pela alça.
 
 **Vibração** (página Controles): **Fraca** (padrão), **Forte** ou **Desligada**. O controle vibra
-quando você atira (foguetes mais forte, metralhadoras de leve, 🆕 inclusive as fixas e a do
+quando você atira (foguetes mais forte, metralhadoras de leve, inclusive as fixas e a do
 caminhão), leva um tiro (mais, quanto mais
 forte o tiro) ou algo explode perto. Com os controles de toque, o aparelho vibra no lugar. O
 jogo de PC não tem vibração.
