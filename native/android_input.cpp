@@ -255,7 +255,67 @@ static void updateRumble(bool menu) {
     known = true;
 }
 
-// The first game controller, opened when it appears and dropped when it goes away.
+#ifdef __ANDROID__
+// Whether a button, a trigger or a stick of the controller is being used.
+static bool padInUse(SDL_GameController* c) {
+    for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX; b++)
+        if (SDL_GameControllerGetButton(c, (SDL_GameControllerButton) b)) return true;
+    for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX; a++)
+        if (abs(SDL_GameControllerGetAxis(c, (SDL_GameControllerAxis) a)) > 16000) return true;
+    return false;
+}
+
+// Every game controller is open and the one last used plays: a handheld's own comes before one
+// connected to it, and a phone's desktop mode may add an on-screen one, so the first in the
+// list can be one nobody holds.
+static void updatePad(void) {
+    static SDL_GameController* pads[8];
+    static bool used[8];  // on the last look: starting to use one takes over, a stuck axis doesn't
+    const int max = (int) (sizeof(pads) / sizeof(pads[0]));
+
+    if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+    int count = 0;
+    for (int n = 0; n < max; n++) {
+        if (pads[n] && !SDL_GameControllerGetAttached(pads[n])) {
+            if (pad == pads[n]) pad = NULL;
+            SDL_GameControllerClose(pads[n]);
+            pads[n] = NULL;
+        }
+        if (pads[n]) count++;
+    }
+    // Looking for new ones only when there are more devices than last time or some went away.
+    static int seen = -1, had = 0;
+    int devices = SDL_NumJoysticks();
+    if (devices != seen || count != had) {
+        for (int i = 0; i < devices; i++) {
+            if (!SDL_IsGameController(i)) continue;
+            SDL_JoystickID id = SDL_JoystickGetDeviceInstanceID(i);
+            int slot = -1;
+            bool known = false;
+            for (int n = 0; n < max; n++) {
+                if (!pads[n]) { if (slot < 0) slot = n; continue; }
+                if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(pads[n])) == id) known = true;
+            }
+            if (known || slot < 0 || !(pads[slot] = SDL_GameControllerOpen(i))) continue;
+            count++;
+            used[slot] = true;
+            Com_Printf("Controller: %s\n", SDL_GameControllerName(pads[slot]));
+        }
+        seen = devices;
+        had = count;
+    }
+    for (int n = 0; n < max && count > 1; n++) {
+        bool now = pads[n] && padInUse(pads[n]);
+        if (now && !used[n] && pad != pads[n]) {
+            pad = pads[n];
+            Com_Printf("Controller in use: %s\n", SDL_GameControllerName(pad));
+        }
+        used[n] = now;
+    }
+    for (int n = 0; n < max && !pad; n++) pad = pads[n];
+}
+#else
+// The game controller, opened when it appears and dropped when it goes away.
 static void updatePad(void) {
     if (pad && !SDL_GameControllerGetAttached(pad)) {
         SDL_GameControllerClose(pad);
@@ -263,14 +323,6 @@ static void updatePad(void) {
     }
     if (pad) return;
     if (!SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
-#ifdef __ANDROID__
-    for (int i = 0; i < SDL_NumJoysticks(); i++) {
-        if (SDL_IsGameController(i) && (pad = SDL_GameControllerOpen(i)) != NULL) {
-            Com_Printf("Controller: %s\n", SDL_GameControllerName(pad));
-            break;
-        }
-    }
-#else
     // Started from Steam with Steam Input on, both Steam's virtual gamepad and the Deck itself
     // are here (the launcher lifts Steam's hint to hide the Deck): the one with a gyro is the
     // Deck, with its gyro and trackpads; the other would repeat its buttons.
@@ -297,8 +349,8 @@ static void updatePad(void) {
         Com_Printf("Controller: %s (gyro %s, %d touchpads)\n", SDL_GameControllerName(pad), gyro ? "on" : "none",
                    SDL_GameControllerGetNumTouchpads(pad));
     }
-#endif
 }
+#endif
 
 static float axis(SDL_GameControllerAxis a) {
     float v = SDL_GameControllerGetAxis(pad, a) / 32767.0f;
