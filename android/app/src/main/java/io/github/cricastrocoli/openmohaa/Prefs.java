@@ -94,6 +94,32 @@ public final class Prefs {
     public float touchOpacity() { return p.getFloat("touchOpacity", 1f); }
     public void setTouchOpacity(float f) { p.edit().putFloat("touchOpacity", f).apply(); }
 
+    // The layout as a file's text: places are fractions of the screen, so it fits any device.
+    public String exportTouchLayout() {
+        try {
+            return new org.json.JSONObject().put("openmohaa", "touch-layout").put("version", 1)
+                    .put("layout", touchLayout()).put("opacity", (double) touchOpacity()).toString(2) + "\n";
+        } catch (org.json.JSONException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // False (and nothing changed) when the text isn't a layout saved by exportTouchLayout.
+    public boolean importTouchLayout(String text) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(text);
+            String s = o.getString("layout");
+            float f = (float) o.optDouble("opacity", 1);
+            if (!"touch-layout".equals(o.getString("openmohaa"))) return false;
+            if (!s.matches("(\\d{1,6}:\\d[.]\\d+,\\d[.]\\d+,\\d[.]\\d+(,[01])?(;|$))*")) return false;
+            setTouchLayout(s);
+            setTouchOpacity(Math.max(0.5f, Math.min(3f, f)));
+            return true;
+        } catch (org.json.JSONException e) {
+            return false;
+        }
+    }
+
     // The touch stick: fixed in its place (on, the default), or wherever the left thumb lands (off).
     public boolean fixedStick() { return p.getBoolean("fixedStick", true); }
     public void setFixedStick(boolean b) { p.edit().putBoolean("fixedStick", b).apply(); }

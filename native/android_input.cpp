@@ -592,6 +592,79 @@ static SDL_atomic_t keyboardToggle;
 
 #include "settings_menu.h"  // the settings menu over the game's pause menu
 
+// ---- The D-pad in menus ----
+// It takes the pointer to the next control that way (uiwinman.cpp, UIWindowManager::PadMove),
+// steps along lists and moves sliders; where there are no controls it is the arrow keys.
+extern "C" int UI_PadMove(int dx, int dy, int* x, int* y);
+extern "C" int UI_PadPulldownOpen(int* x, int* y);
+
+static bool dpadArrow[4];     // sent as an arrow key: its release is too (up, down, left, right)
+static Uint32 dpadNext;       // when a D-pad direction held down steps again
+static bool pulldownLatched;  // a pulldown's list kept open by a click (see menuClick)
+static bool clickSwallow;     // the click that ended it: its release is not another
+
+static bool padMove(int d) {
+    int x = cl.mousex, y = cl.mousey;
+    if (!UI_PadMove(d == 2 ? -1 : d == 3 ? 1 : 0, d == 0 ? -1 : d == 1 ? 1 : 0, &x, &y)) return false;
+    CL_SetMousePos(x, y);
+    return true;
+}
+
+static void menuDpad(int d, bool isDown) {
+    static const int keys[4] = {K_UPARROW, K_DOWNARROW, K_LEFTARROW, K_RIGHTARROW};
+    if (isDown) {
+        dpadNext = SDL_GetTicks() + 400;
+        if (padMove(d)) return;
+        dpadArrow[d] = true;
+        menuKey(keys[d], true);
+    } else if (dpadArrow[d]) {
+        dpadArrow[d] = false;
+        menuKey(keys[d], false);
+    }
+}
+
+// Held down, it repeats.
+static void menuDpadRepeat(void) {
+    int d = down[B_UP] ? 0 : down[B_DOWN] ? 1 : down[B_LEFT] ? 2 : down[B_RIGHT] ? 3 : -1;
+    if (d < 0 || dpadArrow[d] || (Sint32) (SDL_GetTicks() - dpadNext) < 0) return;
+    dpadNext = SDL_GetTicks() + 110;
+    padMove(d);
+}
+
+// A in menus is the mouse's button. A pulldown's list is open only while that is held, over one
+// of its items when it is let go: a click on the title keeps it held instead, until the next one
+// (on an item, picked with the D-pad or the stick) or B.
+static void menuClick(bool isDown) {
+    int x, y;
+    if (isDown) {
+        bool open = pulldownLatched && UI_PadPulldownOpen(&x, &y);
+        if (pulldownLatched) menuKey(K_MOUSE1, false);
+        pulldownLatched = false;
+        clickSwallow = open;
+        if (!open) menuKey(K_MOUSE1, true);
+        return;
+    }
+    if (clickSwallow) { clickSwallow = false; return; }
+    // (Let go away from the title, it was held and dragged: that picks the item, as a mouse does.)
+    if (UI_PadPulldownOpen(&x, &y) && abs(cl.mousex - x) < cls.glconfig.vidHeight / 24
+        && abs(cl.mousey - y) < cls.glconfig.vidHeight / 24) {
+        pulldownLatched = true;
+        return;
+    }
+    menuKey(K_MOUSE1, false);
+}
+
+// Closes a list kept open, without picking anything; false if there is none.
+static bool pulldownClose(void) {
+    if (!pulldownLatched) return false;
+    pulldownLatched = false;
+    int x, y;
+    bool open = UI_PadPulldownOpen(&x, &y);
+    if (open) CL_SetMousePos(x, y);
+    menuKey(K_MOUSE1, false);
+    return open;
+}
+
 static void buttonChanged(int b, bool isDown, bool menu) {
     int act = buttonAction[b];
     // Objectives + menu (Select + Start): the keyboard, in menus and in play.
@@ -604,15 +677,16 @@ static void buttonChanged(int b, bool isDown, bool menu) {
     if (menu && settingsPad(b, isDown, act == A_MENU)) return;
     if (menu) {
         // Menus: A clicks, and RT too (the Deck's click when the trackpad is the mouse); B and
-        // Start (or the menu button) go back, the D-pad is the arrows.
+        // Start (or the menu button) go back, the D-pad goes from control to control.
+        if (isDown && (act == A_MENU || b == B_B || b == B_START) && pulldownClose()) return;
         if (act == A_MENU) { escape(isDown); return; }
         switch (b) {
-            case B_A: case B_RT: menuKey(K_MOUSE1, isDown); break;
+            case B_A: case B_RT: menuClick(isDown); break;
             case B_B: case B_START: escape(isDown); break;
-            case B_UP: menuKey(K_UPARROW, isDown); break;
-            case B_DOWN: menuKey(K_DOWNARROW, isDown); break;
-            case B_LEFT: menuKey(K_LEFTARROW, isDown); break;
-            case B_RIGHT: menuKey(K_RIGHTARROW, isDown); break;
+            case B_UP: menuDpad(0, isDown); break;
+            case B_DOWN: menuDpad(1, isDown); break;
+            case B_LEFT: menuDpad(2, isDown); break;
+            case B_RIGHT: menuDpad(3, isDown); break;
             default: break;
         }
         return;
@@ -840,6 +914,9 @@ extern "C" void IN_Android_Commands(void) {
         // Switching between menu and game: let go of everything held in the other mode;
         // toggles come back when the game does.
         releaseHeld();
+        pulldownClose();
+        clickSwallow = false;
+        for (int d = 0; d < 4; d++) menuDpad(d, false);
         sendToggles(!menu);
         for (int b = 0; b < B_COUNT; b++) down[b] = readButton(b);
         wasMenu = menu;
@@ -880,7 +957,7 @@ extern "C" void IN_Android_Commands(void) {
     }
 #endif
     if (!menu || dt <= 0 || dt > 0.1f) return;
-    if (settingsOpen()) settingsStick();
+    if (settingsOpen()) settingsStick(); else menuDpadRepeat();
     // Either stick moves the pointer, faster the further it's pushed.
     float x = axis(SDL_CONTROLLER_AXIS_LEFTX) + axis(SDL_CONTROLLER_AXIS_RIGHTX);
     float y = axis(SDL_CONTROLLER_AXIS_LEFTY) + axis(SDL_CONTROLLER_AXIS_RIGHTY);

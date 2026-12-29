@@ -1170,20 +1170,28 @@ static float creditsBlock(float W2, float H2, float y0, bool draw, float alpha) 
   y += dp(14);
   creditsLine(cx, &y, maxW, 16, false, body, S(S_credits_port));
   y += dp(10);
-  creditsLine(cx, &y, maxW, 14, true, title, S(S_credits_support));
-  y += dp(22);
+  y += dp(4);
   creditsLine(cx, &y, maxW, 14, true, head, S(S_credits_built_on_title));
   y += dp(6);
   creditsLine(cx, &y, maxW, 13, false, list, S(S_credits_built_on));
-  y += dp(20);
+  y += dp(12);
+  creditsLine(cx, &y, maxW, 14, true, head, S(S_credits_support_title));
+  y += dp(6);
+  SDL_FRect logo = {cx - dp(92) * 720 / 361 / 2, y, dp(92) * 720 / 361, dp(92)};  // cricas.png's shape
+  if(draw) ui_picture(ui_image(UI_IMG_CRICAS), logo, alpha);
+  y += logo.h + dp(2);
+  creditsLine(cx, &y, maxW, 16, true, title, S(S_credits_support));
+  y += dp(12);
   creditsLine(cx, &y, maxW, 12, false, note, S(S_credits_notice));
-  y += dp(24);
+  y += dp(14);
   return y - y0;
 }
 
 static bool showCredits(void) {
   Uint64 start = SDL_GetTicks();
   bool pressed = false, running = true;
+  int fitW = 0, fitH = 0;
+  float fit = 1;
   while(running) {
     SDL_Event e;
     while(SDL_PollEvent(&e)) {
@@ -1206,8 +1214,19 @@ static bool showCredits(void) {
     SDL_SetRenderDrawColor(L.renderer, 12, 13, 11, 255);
     SDL_RenderClear(L.renderer);
     float fade = SDL_min(1.0f, t / 500.0f);
-    float textH = creditsBlock((float) ow, (float) oh, 0, false, 0) + ui_line(13);
-    float y = SDL_max(dp(20), (oh - textH) / 2);
+    // All of it on the screen: smaller where it would be taller. Worked out once for each size.
+    float full = ui_dp, textH;
+    bool sized = ow == fitW && oh == fitH;
+    if(!sized) fit = 1;
+    for(int i = 0;; i++) {
+      ui_dp = full * fit;
+      textH = creditsBlock((float) ow, (float) oh, 0, false, 0) + ui_line(13);
+      if(sized || i == 8 || textH <= oh - dp(24)) break;
+      fit *= 0.94f;
+    }
+    fitW = ow;
+    fitH = oh;
+    float y = SDL_max(dp(12), (oh - textH) / 2);
     y += creditsBlock((float) ow, (float) oh, y, true, fade);
     // "Press any button", pulsing.
     float pulse = 0.35f + 0.65f * (0.5f + 0.5f * SDL_cosf(t / 900.0f * SDL_PI_F));

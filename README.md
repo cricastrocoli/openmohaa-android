@@ -17,16 +17,20 @@ computer needed.
 
 ## Highlights
 
-🆕 marks what's new in 2.5.
+🆕 marks what's new in 2.6.
 
-- 🆕 **Much faster**: each frame takes less than half the processor work it did. On a Retroid
+- 🆕 **The game's menus with the D-pad**: it goes from button to button, through the lists and
+  along the sliders. The sticks still move the pointer.
+- 🆕 **Save your touch layout to a file** and load it back, on this device or another one.
+- 🆕 **Mods with files of the same name** no longer overwrite each other.
+- **Much faster** (2.5): each frame takes less than half the processor work it did. On a Retroid
   Pocket 6 with Very high graphics, the Omaha landing went from 82 to 120 FPS, the screen's
   limit, with the same picture.
-- 🆕 **Settings menu inside the game**: pause and press Y (or tap **Settings**) to change the
+- **Settings menu inside the game** (2.5): pause and press Y (or tap **Settings**) to change the
   frame rate, aim, gyro, rumble and more without leaving the mission.
-- 🆕 **Object detail distance**: trees, sandbags, soldiers and other models can keep their
+- **Object detail distance** (2.5): trees, sandbags, soldiers and other models can keep their
   detailed versions 2 or 4 times farther away.
-- 🆕 **Crouch, walk and lean buttons light up** while they're on, and a tapped lean no longer ends
+- **Crouch, walk and lean buttons light up** (2.5) while they're on, and a tapped lean no longer ends
   when you move.
 - **Steam Deck** (2.4): there's now a Steam Deck edition, with gyro aiming, the trackpad as a
   mouse, the back buttons and Add to Steam:
@@ -196,7 +200,7 @@ Everything below was made for this Android version:
 - **Graphics presets** set texture detail and filtering, level of detail, shadows,
   effects, decals and smoke. Very high is the best the game can look. A new install starts on High (the game's defaults); if you
   already played, Custom keeps what you set in the game's own menus.
-- 🆕 **Object detail distance** sets how far away models switch to their simpler versions: the
+- **Object detail distance** sets how far away models switch to their simpler versions: the
   game's own distance (the default), 2 or 4 times farther. Farther draws more, so it costs
   more on weaker devices.
 - **Brightness** has its own page: a scene from your saved games (the game keeps a
@@ -243,7 +247,7 @@ Defaults (every button can be changed on the **Controls** page):
 
 Crouch and walk are **toggles** rather than held, which is easier on a handheld. **Lean**
 is held, as on a PC; the **Lean** option on the Controls page makes it a toggle too (a press
-leans, the next stands straight, 🆕 and you can move while leaning), for the controller and the touch buttons.
+leans, the next stands straight, and you can move while leaning), for the controller and the touch buttons.
 Allied Assault has no leaning in its campaign, as on a PC (only in multiplayer); turn on
 **Lean in the Allied Assault campaign** on the Controls page to lean there too. In Spearhead
 and Breakthrough you lean only while standing still.
@@ -262,7 +266,8 @@ something explodes nearby. With touch controls, the device rumbles instead. The 
 rumble.
 
 In the game's menus the sticks move the pointer, **A** clicks, **B** / **Start** go back and
-the D-pad works as the arrow keys. After a level loads, the pointer is already on the
+the D-pad goes from button to button (and through lists and sliders). To pick from a list that
+opens, **A** opens it, the D-pad moves, **A** picks and **B** closes it. After a level loads, the pointer is already on the
 **Continue** button.
 
 ### Mods and translations
@@ -335,6 +340,8 @@ ignores touches, so a stray touch does nothing).
   Walk, holster and drop are there too, hidden to start with. **Duplicate** adds a second
   one of the picked button (fire on both sides, say), up to four; **Remove** takes a copy away.
   Drag the editor's panel by its title to reach what's under it. Default puts everything back.
+- **Save the layout to a file** and **Load a saved layout** (below the editor's button) keep a
+  copy of your layout, or take it to another device.
 
 ![The touch controls' layout editor, duplicating the fire button](docs/screenshots/en-layout.jpg)
 

@@ -61,7 +61,7 @@ void ui_gradient_h(SDL_FRect r, UiColor left, UiColor middle, UiColor right);
 SDL_Texture* ui_png(const void* data, size_t size, bool nearest);
 SDL_Texture* ui_rgba(const Uint8* pixels, int w, int h, bool nearest);
 // The built-in ones.
-enum { UI_IMG_LOGO, UI_IMG_GITHUB, UI_IMG_COUNT };
+enum { UI_IMG_LOGO, UI_IMG_GITHUB, UI_IMG_CRICAS, UI_IMG_COUNT };
 SDL_Texture* ui_image(int which);
 void ui_picture(SDL_Texture* t, SDL_FRect r, float alpha);
 

@@ -1,6 +1,7 @@
 <resources>
     <string name="credits_port">Port para Android por cricastrocoli, desenvolvido com auxílio de IA generativa: Claude (Anthropic) no desenvolvimento e DeepSeek na revisão do planejamento e do código.</string>
-    <string name="credits_support">Apoio: cricas.net</string>
+    <string name="credits_support_title">Apoio</string>
+    <string name="credits_support">cricas.net   ·   youtube.com/@Cricas</string>
     <string name="credits_built_on_title">Feito com software livre</string>
     <string name="credits_built_on">OpenMoHAA, da equipe OpenMoHAA (GPL-2.0)\nAdaptações do motor para Android por emileb (GPL-2.0)\nioquake3 e o motor de Quake III Arena, da id Software (GPL-2.0)\nSDL2 (zlib) · OpenAL Soft (LGPL) · gl4es, de ptitSeb (MIT)\nzlib · libjpeg (Independent JPEG Group) · libogg e libvorbis (Xiph.Org) · libmad · Recast Navigation\nInstalação pelo instalador da GOG: innoextract, de Daniel Scharrer (zlib), com Boost, bzip2 e xz</string>
     <string name="credits_notice">Sem afiliação nem endosso da Electronic Arts. Medal of Honor é marca registrada da Electronic Arts Inc. É necessário ter os arquivos originais do jogo.\nSoftware livre sob a GNU GPL 2.0: código-fonte em github.com/cricastrocoli/openmohaa-android</string>
@@ -225,6 +226,12 @@
     <string name="card_missing_card_sub">A tela atualiza sozinha quando o cartão voltar. Se não atualizar, toque aqui.</string>
     <string name="layout_open">Editar os controles de toque</string>
     <string name="layout_open_desc">Mude os botões de lugar, o tamanho deles e o quanto aparecem, oculte os que não usa, mostre outros (inclinar, andar, guardar, soltar) ou duplique um.</string>
+    <string name="layout_export">Salvar o layout num arquivo</string>
+    <string name="layout_import">Carregar um layout salvo</string>
+    <string name="layout_exported">Layout de toque salvo.</string>
+    <string name="layout_imported">Layout de toque carregado.</string>
+    <string name="layout_import_bad">Este arquivo não é um layout de toque salvo pelo OpenMoHAA. Nada foi mudado.</string>
+    <string name="layout_file_error">Não foi possível usar o arquivo: %1$s</string>
     <string name="layout_title">Controles de toque</string>
     <string name="layout_hint">Arraste um botão ou o analógico para mudá-lo de lugar. Faça pinça nele, ou use − / +, para mudar o tamanho. Botões apagados estão ocultos (para começar, os de inclinar, andar, guardar e soltar): escolha um e toque em Mostrar. Duplicar cria mais um do botão escolhido, para pôr onde quiser. Arraste este painel pelo título.</string>
     <string name="layout_hide">Ocultar</string>

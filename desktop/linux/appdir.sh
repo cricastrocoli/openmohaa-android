@@ -6,7 +6,7 @@
 # libstdc++ bundled here would break the Deck's Mesa drivers.
 set -e
 : "${SRC:?}" "${WORK:?}" "${OUT:?}"
-VERSION=${VERSION:-2.5.1}
+VERSION=${VERSION:-2.6.0}
 APP=$WORK/AppDir
 rm -rf "$APP"
 mkdir -p "$APP/usr/bin" "$APP/usr/lib/openmohaa" "$APP/usr/share/openmohaa/steam" \

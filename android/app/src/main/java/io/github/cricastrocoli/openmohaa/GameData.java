@@ -505,6 +505,7 @@ public final class GameData {
         boolean ok = true;
         if (isGroup(f)) {
             for (String m : groupMembers(f)) {
+                if (!on && inOtherGroup(f.getParentFile(), m, modName(f), true)) continue;
                 File from = new File(f.getParentFile(), on ? m + OFF : m);
                 if (from.exists()) ok &= from.renameTo(new File(f.getParentFile(), on ? m : m + OFF));
             }
@@ -518,12 +519,49 @@ public final class GameData {
         boolean ok = true;
         if (isGroup(f)) {
             for (String m : groupMembers(f)) {
+                if (inOtherGroup(f.getParentFile(), m, modName(f), false)) continue;
                 File a = new File(f.getParentFile(), m), b = new File(f.getParentFile(), m + OFF);
                 if (a.exists()) ok &= a.delete();
                 if (b.exists()) ok &= b.delete();
             }
         }
         return f.delete() && ok;
+    }
+
+    // Whether a .pk3 is listed by a group other than this one (null: by any), or by one that is
+    // on. Versions up to 2.5.1 let two mods share a file of the same name.
+    private static boolean inOtherGroup(File dir, String pk3, String group, boolean onlyOn) {
+        File[] files = dir.listFiles();
+        if (files == null) return false;
+        for (File g : files) {
+            if (!isGroup(g) || (onlyOn && !modOn(g)) || (group != null && modName(g).equalsIgnoreCase(group))) continue;
+            for (String m : groupMembers(g)) if (m.equalsIgnoreCase(pk3)) return true;
+        }
+        return false;
+    }
+
+    // The name a mod's .pk3 goes in under: its own, or "name~2.pk3" (~3...) when that one is
+    // another mod's, which must be neither overwritten nor removed with this one. The engine
+    // reads "~2" after the plain name, so the mod installed last still wins. Installing the same
+    // mod again updates its files: a group's by the names it had (before), a single .pk3 by name.
+    static String storedName(File dir, String name, String group, List<String> before) {
+        String stem = name.substring(0, name.length() - 4);
+        if (group != null) {
+            for (String m : before) {
+                boolean mine = m.equalsIgnoreCase(name)
+                        || m.replaceFirst("~\\d+(\\.[^.]*)$", "$1").equalsIgnoreCase(name);
+                if (mine && !inOtherGroup(dir, m, group, false)) return m;
+            }
+        }
+        String free = null;
+        for (int n = 1; n < 100 || free == null; n++) {
+            String s = n == 1 ? name : stem + "~" + n + ".pk3";
+            if (inOtherGroup(dir, s, null, false)) continue;
+            boolean there = new File(dir, s).exists() || new File(dir, s + OFF).exists();
+            if (there && group == null) return s;  // this same mod, being updated
+            if (!there && free == null) free = s;
+        }
+        return free;
     }
 
     // How many .pk3 files a group holds (0 for a single .pk3).
@@ -552,7 +590,10 @@ public final class GameData {
             String lower = name.toLowerCase();
             if (lower.endsWith(".pk3")) {
                 try (InputStream in = cr.openInputStream(u)) {
-                    copy(in, new File(modsDir(c, game, true), name), buf);
+                    File dir = modsDir(c, game, true);
+                    String to = storedName(dir, name, null, null);
+                    copy(in, new File(dir, to), buf);
+                    new File(dir, to + OFF).delete();  // a reinstall: the new one, on
                 }
                 count++;
             } else if (lower.endsWith(".zip")) {
@@ -791,18 +832,33 @@ public final class GameData {
     private static int importModZip(Context c, ContentResolver cr, Uri u, String base, int game, byte[] buf)
             throws IOException {
         // First look: .pk3 files inside, or game files.
-        boolean pk3s = false, loose = false;
+        boolean loose = false;
+        java.util.Map<Integer, java.util.Set<String>> inside = new java.util.HashMap<>();
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(cr.openInputStream(u))) {
             for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
                 if (e.isDirectory()) continue;
-                if (e.getName().toLowerCase().endsWith(".pk3")) pk3s = true;
-                else if (placeInMod(e.getName(), game) != null) loose = true;
+                String en = e.getName().replace('\\', '/');
+                if (en.toLowerCase().endsWith(".pk3")) {
+                    Object[] p = placeInMod(en, game);
+                    inside.computeIfAbsent(p != null ? (Integer) p[0] : game, k -> new java.util.HashSet<>())
+                            .add(en.substring(en.lastIndexOf('/') + 1).toLowerCase());
+                } else if (placeInMod(e.getName(), game) != null) loose = true;
             }
         }
+        boolean pk3s = !inside.isEmpty();
         if (!pk3s && !loose) return 0;
+        // Several .pk3 files from one zip are one mod: listed, switched and removed together.
+        java.util.Map<Integer, List<String>> before = new java.util.HashMap<>();  // the groups' files so far
+        for (java.util.Map.Entry<Integer, java.util.Set<String>> ie : inside.entrySet()) {
+            File dir = modsDir(c, ie.getKey(), true);
+            File on = new File(dir, base + GROUP), off = new File(dir, base + GROUP + OFF);
+            File old = on.exists() ? on : off;
+            if (old.exists()) before.put(ie.getKey(), groupMembers(old));
+            else if (ie.getValue().size() > 1) before.put(ie.getKey(), new ArrayList<>());
+        }
         int count = 0;
         java.util.Map<Integer, java.util.zip.ZipOutputStream> packs = new java.util.HashMap<>();
-        java.util.Map<Integer, List<String>> pk3Names = new java.util.HashMap<>();
+        java.util.Map<Integer, java.util.Map<String, String>> stored = new java.util.HashMap<>();
         java.util.Map<Integer, File> parts = new java.util.HashMap<>();
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(cr.openInputStream(u))) {
             for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
@@ -813,11 +869,15 @@ public final class GameData {
                     Object[] p = placeInMod(en, game);
                     int g = p != null ? (Integer) p[0] : game;
                     String pn = en.substring(en.lastIndexOf('/') + 1);
-                    File off = new File(modsDir(c, g, true), pn + OFF);
-                    if (off.exists()) off.delete();  // a reinstall: the new one, on
-                    copy(zin, new File(modsDir(c, g, true), pn), buf);
-                    pk3Names.computeIfAbsent(g, k -> new ArrayList<>()).add(pn);
-                    count++;
+                    File dir = modsDir(c, g, true);
+                    java.util.Map<String, String> names = stored.computeIfAbsent(g, k -> new java.util.LinkedHashMap<>());
+                    String to = names.get(pn.toLowerCase());
+                    if (to == null) {
+                        to = storedName(dir, pn, before.containsKey(g) ? base : null, before.get(g));
+                        names.put(pn.toLowerCase(), to);
+                    }
+                    copy(zin, new File(dir, to), buf);
+                    new File(dir, to + OFF).delete();  // a reinstall: the new one, on
                     continue;
                 }
                 Object[] p = placeInMod(en, game);
@@ -838,22 +898,22 @@ public final class GameData {
         } finally {
             for (java.util.zip.ZipOutputStream out : packs.values()) out.close();
         }
-        // Several .pk3 files from one zip are one mod: listed, switched and removed together.
-        for (java.util.Map.Entry<Integer, List<String>> ge : pk3Names.entrySet()) {
-            if (ge.getValue().size() < 2) continue;
+        for (java.util.Map.Entry<Integer, java.util.Map<String, String>> ge : stored.entrySet()) {
+            count++;
+            if (!before.containsKey(ge.getKey())) continue;
             File dir = modsDir(c, ge.getKey(), true);
             new File(dir, base + GROUP + OFF).delete();
             try (java.io.Writer w = new java.io.OutputStreamWriter(new FileOutputStream(new File(dir, base + GROUP)),
                     java.nio.charset.StandardCharsets.UTF_8)) {
-                for (String n : ge.getValue()) w.write(n + "\n");
+                for (String n : ge.getValue().values()) w.write(n + "\n");
             }
-            count -= ge.getValue().size() - 1;
         }
         for (java.util.Map.Entry<Integer, File> pe : parts.entrySet()) {
             File part = pe.getValue();
-            File to = new File(part.getParentFile(), base + ".pk3");
+            File to = new File(part.getParentFile(), storedName(part.getParentFile(), base + ".pk3", null, null));
             if (to.exists() && !to.delete()) throw new IOException("Can't replace " + to);
             if (!part.renameTo(to)) throw new IOException("Can't write " + to);
+            new File(to.getPath() + OFF).delete();
             count++;
         }
         return count;

@@ -43,6 +43,8 @@ public class LauncherActivity extends Activity {
     private static final int REQ_SAVES = 4;
     private static final int REQ_EXPORT_SAVES = 5;
     private static final int REQ_STORAGE = 6;
+    private static final int REQ_EXPORT_LAYOUT = 7;
+    private static final int REQ_IMPORT_LAYOUT = 8;
 
     // Colours.
     private static final int INK = Color.rgb(236, 231, 214);         // text on dark
@@ -854,6 +856,19 @@ public class LauncherActivity extends Activity {
         layoutRow.addView(layoutTexts);
         focusable(layoutRow, new TextView[]{ll, ld}, v -> startActivity(new Intent(this, TouchLayoutActivity.class)));
         list.addView(layoutRow, listItem());
+        // The layout in a file, to keep it when the app is reinstalled or take it to another device.
+        LinearLayout saveRow = row();
+        saveRow.setPadding(dp(18), dp(12), dp(18), dp(12));
+        TextView lsl = text("⤒  " + getString(R.string.layout_export), 17, GOLD, true);
+        saveRow.addView(lsl);
+        focusable(saveRow, new TextView[]{lsl}, v -> pickLayoutExport());
+        list.addView(saveRow, listItem());
+        LinearLayout loadRow = row();
+        loadRow.setPadding(dp(18), dp(12), dp(18), dp(12));
+        TextView lil = text("⤓  " + getString(R.string.layout_import), 17, GOLD, true);
+        loadRow.addView(lil);
+        focusable(loadRow, new TextView[]{lil}, v -> pickLayoutImport());
+        list.addView(loadRow, listItem());
         View first = null;
         for (int i = 0; i < Prefs.ACTIONS.length; i++) {
             final int action = i;
@@ -1242,6 +1257,51 @@ public class LauncherActivity extends Activity {
         startActivityForResult(i, REQ_EXPORT_SAVES);
     }
 
+    // ---- The touch layout in a file ----------------------------------------------------------
+
+    private void pickLayoutExport() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, "OpenMoHAA-touch-layout-"
+                + new java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(new java.util.Date()) + ".json");
+        startActivityForResult(i, REQ_EXPORT_LAYOUT);
+    }
+
+    private void pickLayoutImport() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_IMPORT_LAYOUT);
+    }
+
+    private void layoutResult(Uri uri, boolean save) {
+        String text = save ? prefs.exportTouchLayout() : null;
+        new Thread(() -> {
+            String msg;
+            try {
+                if (save) {
+                    try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    msg = getString(R.string.layout_exported);
+                } else {
+                    byte[] b = new byte[1 << 16];  // (a layout is a few KB)
+                    int n = 0;
+                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                        for (int r; n < b.length && (r = in.read(b, n, b.length - n)) > 0; ) n += r;
+                    }
+                    boolean ok = prefs.importTouchLayout(new String(b, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+                    msg = getString(ok ? R.string.layout_imported : R.string.layout_import_bad);
+                }
+            } catch (Exception e) {
+                msg = getString(R.string.layout_file_error, e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+            String m = msg;
+            ui.post(() -> android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show());
+        }, "layout-file").start();
+    }
+
     private void exportSavesResult(Uri uri) {
         new Thread(() -> {
             String msg;
@@ -1327,6 +1387,12 @@ public class LauncherActivity extends Activity {
         }
         if (requestCode == REQ_EXPORT_SAVES && resultCode == RESULT_OK && data != null && data.getData() != null) {
             exportSavesResult(data.getData());
+            return;
+        }
+        if (requestCode == REQ_EXPORT_LAYOUT || requestCode == REQ_IMPORT_LAYOUT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                layoutResult(data.getData(), requestCode == REQ_EXPORT_LAYOUT);
+            }
             return;
         }
         if ((requestCode != REQ_IMPORT && requestCode != REQ_IMPORT_FILE) || resultCode != RESULT_OK

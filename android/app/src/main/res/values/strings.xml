@@ -2,7 +2,8 @@
     <string name="app_name">OpenMoHAA Android</string>
     <string name="credits_title">OpenMoHAA Android</string>
     <string name="credits_port">Android port by cricastrocoli, developed with the help of generative AI: Claude (Anthropic) for the development, DeepSeek for reviewing the plan and the code.</string>
-    <string name="credits_support">Supported by cricas.net</string>
+    <string name="credits_support_title">Support</string>
+    <string name="credits_support">cricas.net   ·   youtube.com/@Cricas</string>
     <string name="credits_built_on_title">Built on free software</string>
     <string name="credits_built_on">OpenMoHAA, by the OpenMoHAA team (GPL-2.0)\nAndroid engine changes by emileb (GPL-2.0)\nioquake3 and the Quake III Arena engine by id Software (GPL-2.0)\nSDL2 (zlib) · OpenAL Soft (LGPL) · gl4es by ptitSeb (MIT)\nzlib · libjpeg (Independent JPEG Group) · libogg and libvorbis (Xiph.Org) · libmad · Recast Navigation\nGOG installer import: innoextract by Daniel Scharrer (zlib), with Boost, bzip2 and xz</string>
     <string name="credits_notice">Not affiliated with or endorsed by Electronic Arts. Medal of Honor is a trademark of Electronic Arts Inc. You need your own copy of the original game files.\nFree software under the GNU GPL 2.0: source at github.com/cricastrocoli/openmohaa-android</string>
@@ -237,6 +238,12 @@
     <string name="card_missing_card_sub">The screen updates by itself when the card is back. If it doesn\'t, tap here.</string>
     <string name="layout_open">Edit the touch controls</string>
     <string name="layout_open_desc">Move the buttons, change their sizes and how visible they are, hide the ones you don\'t use, show more (lean, walk, holster, drop) or duplicate one.</string>
+    <string name="layout_export">Save the layout to a file</string>
+    <string name="layout_import">Load a saved layout</string>
+    <string name="layout_exported">Touch layout saved.</string>
+    <string name="layout_imported">Touch layout loaded.</string>
+    <string name="layout_import_bad">This file isn\'t a touch layout saved by OpenMoHAA. Nothing was changed.</string>
+    <string name="layout_file_error">Couldn\'t use the file: %1$s</string>
     <string name="layout_title">Touch controls</string>
     <string name="layout_hint">Drag a button or the stick to move it. Pinch it, or use − / +, to resize it. Faded buttons are hidden (lean, walk, holster and drop, to start with): pick one and tap Show. Duplicate puts a second one of the picked button anywhere you like. Drag this panel by its title.</string>
     <string name="layout_hide">Hide</string>

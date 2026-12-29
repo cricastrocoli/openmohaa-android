@@ -28,6 +28,7 @@
 #include "ui_font_math.h"
 #include "ui_font_arrows.h"
 #include "ui_logo.h"
+#include "ui_cricas.h"
 #include "ui_github.h"
 
 float ui_dp = 1;
@@ -404,6 +405,7 @@ SDL_Texture* ui_image(int which) {
   if(which < 0 || which >= UI_IMG_COUNT) return NULL;
   if(images[which] == NULL) {
     if(which == UI_IMG_LOGO) images[which] = ui_png(kUiLogo, sizeof(kUiLogo), false);
+    if(which == UI_IMG_CRICAS) images[which] = ui_png(kUiCricas, sizeof(kUiCricas), false);
     if(which == UI_IMG_GITHUB) images[which] = ui_png(kUiGithub, sizeof(kUiGithub), false);
   }
   return images[which];

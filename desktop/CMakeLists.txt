@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(openmohaa_launcher C)
 
-set(MOHAA_VERSION "2.5.1" CACHE STRING "The launcher's version, shown in its footer")
+set(MOHAA_VERSION "2.6.0" CACHE STRING "The launcher's version, shown in its footer")
 set(CMAKE_C_STANDARD 11)
 
 include(FetchContent)
@@ -26,6 +26,7 @@ set(UI_ASSETS
   "ui_font_math|kUiFontMath|third_party/fonts/NotoSansMath-subset.ttf"
   "ui_font_arrows|kUiFontArrows|third_party/fonts/DejaVuSans-subset.ttf"
   "ui_logo|kUiLogo|assets/medal.png"
+  "ui_cricas|kUiCricas|assets/cricas.png"
   "ui_github|kUiGithub|assets/github.png"
 )
 set(UI_HEADERS "")

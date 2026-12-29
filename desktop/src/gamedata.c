@@ -637,6 +637,67 @@ int gd_mods(int game, GdMod* out, int max) {
   return n;
 }
 
+// Whether a .pk3 is listed by a group other than this one (NULL: by any), or by one that is on.
+// Versions up to 2.5.1 let two mods share a file of the same name.
+static bool inOtherGroup(const char* dir, const char* pk3, const char* group, bool onlyOn) {
+  DIR* d = opendir(dir);
+  if(d == NULL) return false;
+  bool found = false;
+  struct dirent* e;
+  while(!found && (e = readdir(d))) {
+    if(!isGroup(e->d_name) || (onlyOn && endsWith(e->d_name, OFF))) continue;
+    char name[256], path[1600];
+    modName(e->d_name, name, sizeof(name));
+    if(group && strcasecmp(name, group) == 0) continue;
+    snprintf(path, sizeof(path), "%s/%s", dir, e->d_name);
+    static char names[64][256];
+    int n = groupMembers(path, names, 64);
+    for(int i = 0; i < n && !found; i++) found = strcasecmp(names[i], pk3) == 0;
+  }
+  closedir(d);
+  return found;
+}
+
+// The name a mod's .pk3 goes in under: its own, or "name~2.pk3" (~3...) when that one is another
+// mod's, which must be neither overwritten nor removed with this one. The engine reads "~2" after
+// the plain name, so the mod installed last still wins. Installing the same mod again updates its
+// files: a group's by the names it had (before), a single .pk3 by its name.
+static void storedName(const char* dir, const char* name, const char* group, char before[][256], int nbefore,
+                       char* out, size_t size) {
+  int stem = (int) strlen(name) - 4;
+  for(int i = 0; group && i < nbefore; i++) {
+    const char* m = before[i];
+    int l = (int) strlen(m) - 4, k = l;  // m without ".pk3", then without "~2" too
+    while(k > 0 && isdigit((unsigned char) m[k - 1])) k--;
+    bool numbered = k < l && k > 0 && m[k - 1] == '~' && k - 1 == stem && strncasecmp(m, name, stem) == 0;
+    if((strcasecmp(m, name) == 0 || numbered) && !inOtherGroup(dir, m, group, false)) {
+      snprintf(out, size, "%s", m);
+      return;
+    }
+  }
+  bool found = false;
+  for(int n = 1; n < 100 || !found; n++) {
+    char s[600], a[1900], b[1900];
+    if(n == 1) snprintf(s, sizeof(s), "%s", name);
+    else snprintf(s, sizeof(s), "%.*s~%d.pk3", stem, name, n);
+    if(inOtherGroup(dir, s, NULL, false)) continue;
+    snprintf(a, sizeof(a), "%s/%s", dir, s);
+    snprintf(b, sizeof(b), "%s/%s" OFF, dir, s);
+    bool there = isFile(a) || isFile(b);
+    if(there ? group != NULL : found) continue;
+    snprintf(out, size, "%s", s);
+    if(there) return;  // this same mod, being updated
+    found = true;
+  }
+}
+
+// A reinstalled mod is on: the copy that was off goes.
+static void dropOff(const char* path) {
+  char p[1700];
+  snprintf(p, sizeof(p), "%s" OFF, path);
+  unlink(p);
+}
+
 // "dir/name" or "dir/name.off".
 static bool switchFile(const char* dir, const char* name, bool on) {
   char a[1600], b[1600];
@@ -658,7 +719,10 @@ bool gd_mod_set(const GdMod* m, bool on) {
   if(isGroup(file)) {
     static char names[64][256];
     int n = groupMembers(m->path, names, 64);
-    for(int i = 0; i < n; i++) ok = switchFile(dir, names[i], on) && ok;
+    for(int i = 0; i < n; i++) {
+      if(!on && inOtherGroup(dir, names[i], m->name, true)) continue;
+      ok = switchFile(dir, names[i], on) && ok;
+    }
   }
   char base[512];
   snprintf(base, sizeof(base), "%s", file);
@@ -676,6 +740,7 @@ bool gd_mod_remove(const GdMod* m) {
     static char names[64][256];
     int n = groupMembers(m->path, names, 64);
     for(int i = 0; i < n; i++) {
+      if(inOtherGroup(dir, names[i], m->name, false)) continue;
       char p[1600];
       snprintf(p, sizeof(p), "%s/%s", dir, names[i]);
       unlink(p);
@@ -748,42 +813,67 @@ static int importModZip(const char* path, int game, char* why, size_t whySize) {
   char base[512];
   snprintf(base, sizeof(base), "%s", baseName(path));
   base[strlen(base) - 4] = 0;  // without .zip
-  // The .pk3 files inside go in as they are (several from one zip are a group).
-  char members[GD_GAMES][64][256];
-  int memberCount[GD_GAMES] = {0};
+  // The .pk3 files inside go in as they are (several from one zip are a group: listed, switched
+  // and removed together).
+  static char inside[GD_GAMES][64][256], stored[GD_GAMES][64][256], before[GD_GAMES][64][256];
+  int insideCount[GD_GAMES] = {0}, beforeCount[GD_GAMES] = {0};
+  bool group[GD_GAMES] = {false}, done[GD_GAMES] = {false};
   for(int i = 0; i < files; i++) {
     mz_zip_archive_file_stat st;
     if(!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory) continue;
-    if(endsWith(st.m_filename, ".pk3")) {
-      int g = game;
-      char rest[1024];
-      int pg;
-      if(placeInMod(st.m_filename, game, &pg, rest, sizeof(rest))) g = pg;
-      char dir[1200], to[1600];
-      modsDir(g, dir, sizeof(dir));
-      makeDirs(dir);
-      snprintf(to, sizeof(to), "%s/%s", dir, baseName(st.m_filename));
-      if(mz_zip_reader_extract_to_file(&zip, i, to, 0)) {
-        if(memberCount[g] < 64) snprintf(members[g][memberCount[g]++], 256, "%s", baseName(st.m_filename));
-      }
+    char rest[1024];
+    int g = game, pg;
+    bool placed = placeInMod(st.m_filename, game, &pg, rest, sizeof(rest));
+    if(!endsWith(st.m_filename, ".pk3")) { loose = loose || placed; continue; }
+    if(placed) g = pg;
+    int k = 0;
+    while(k < insideCount[g] && strcasecmp(inside[g][k], baseName(st.m_filename)) != 0) k++;
+    if(k == insideCount[g] && k < 64) snprintf(inside[g][insideCount[g]++], 256, "%s", baseName(st.m_filename));
+  }
+  for(int g = 0; g < GD_GAMES; g++) {
+    if(insideCount[g] == 0) continue;
+    char dir[1200], on[1800], off[1800];
+    modsDir(g, dir, sizeof(dir));
+    makeDirs(dir);
+    snprintf(on, sizeof(on), "%s/%s" GROUP, dir, base);
+    snprintf(off, sizeof(off), "%s/%s" GROUP OFF, dir, base);
+    group[g] = insideCount[g] > 1 || isFile(on) || isFile(off);
+    beforeCount[g] = groupMembers(isFile(on) ? on : off, before[g], 64);
+    for(int k = 0; k < insideCount[g]; k++)
+      storedName(dir, inside[g][k], group[g] ? base : NULL, before[g], beforeCount[g], stored[g][k], 256);
+  }
+  for(int i = 0; i < files; i++) {
+    mz_zip_archive_file_stat st;
+    if(!mz_zip_reader_file_stat(&zip, i, &st) || st.m_is_directory || !endsWith(st.m_filename, ".pk3")) continue;
+    char rest[1024];
+    int g = game, pg;
+    if(placeInMod(st.m_filename, game, &pg, rest, sizeof(rest))) g = pg;
+    int k = 0;
+    while(k < insideCount[g] && strcasecmp(inside[g][k], baseName(st.m_filename)) != 0) k++;
+    if(k == insideCount[g]) continue;
+    char dir[1200], to[1600], part[1700];
+    modsDir(g, dir, sizeof(dir));
+    snprintf(to, sizeof(to), "%s/%s", dir, stored[g][k]);
+    snprintf(part, sizeof(part), "%s.part", to);
+    if(mz_zip_reader_extract_to_file(&zip, i, part, 0) && rename(part, to) == 0) {
+      dropOff(to);
+      done[g] = true;
     } else {
-      char rest[1024];
-      int g;
-      if(placeInMod(st.m_filename, game, &g, rest, sizeof(rest))) loose = true;
+      unlink(part);
     }
   }
   for(int g = 0; g < GD_GAMES; g++) {
-    if(memberCount[g] == 0) continue;
+    if(!done[g]) continue;
     count++;
-    if(memberCount[g] > 1) {
-      char dir[1200], p[1800];
-      modsDir(g, dir, sizeof(dir));
-      snprintf(p, sizeof(p), "%s/%s" GROUP, dir, base);
-      FILE* f = fopen(p, "w");
-      if(f) {
-        for(int k = 0; k < memberCount[g]; k++) fprintf(f, "%s\n", members[g][k]);
-        fclose(f);
-      }
+    if(!group[g]) continue;
+    char dir[1200], p[1800];
+    modsDir(g, dir, sizeof(dir));
+    snprintf(p, sizeof(p), "%s/%s" GROUP, dir, base);
+    FILE* f = fopen(p, "w");
+    if(f) {
+      for(int k = 0; k < insideCount[g]; k++) fprintf(f, "%s\n", stored[g][k]);
+      fclose(f);
+      dropOff(p);
     }
   }
   if(count == 0 && loose) {
@@ -802,7 +892,10 @@ static int importModZip(const char* path, int game, char* why, size_t whySize) {
         char dir[1200];
         modsDir(g, dir, sizeof(dir));
         makeDirs(dir);
-        snprintf(outPath[g], sizeof(outPath[g]), "%s/%s.pk3", dir, base);
+        char name[600], to[600];
+        snprintf(name, sizeof(name), "%s.pk3", base);
+        storedName(dir, name, NULL, NULL, 0, to, sizeof(to));
+        snprintf(outPath[g], sizeof(outPath[g]), "%s/%s", dir, to);
         memset(&out[g], 0, sizeof(out[g]));
         if(!mz_zip_writer_init_file(&out[g], outPath[g], 0)) continue;
         started[g] = true;
@@ -818,6 +911,7 @@ static int importModZip(const char* path, int game, char* why, size_t whySize) {
       if(!started[g]) continue;
       mz_zip_writer_finalize_archive(&out[g]);
       mz_zip_writer_end(&out[g]);
+      dropOff(outPath[g]);
       count++;
     }
   }
@@ -830,11 +924,12 @@ int gd_import_mods(const char* const* paths, int count, int game, char* why, siz
   why[0] = 0;
   for(int i = 0; i < count; i++) {
     if(endsWith(paths[i], ".pk3")) {
-      char dir[1200], to[1600];
+      char dir[1200], to[1600], name[600];
       modsDir(game, dir, sizeof(dir));
       makeDirs(dir);
-      snprintf(to, sizeof(to), "%s/%s", dir, baseName(paths[i]));
-      if(copyPlain(paths[i], to)) n++;
+      storedName(dir, baseName(paths[i]), NULL, NULL, 0, name, sizeof(name));
+      snprintf(to, sizeof(to), "%s/%s", dir, name);
+      if(copyPlain(paths[i], to)) { dropOff(to); n++; }
     } else if(endsWith(paths[i], ".zip")) {
       n += importModZip(paths[i], game, why, whySize);
     }

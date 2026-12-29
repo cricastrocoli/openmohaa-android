@@ -16,16 +16,20 @@ que instala o jogo direto do instalador da GOG, no próprio aparelho, sem precis
 
 ## Destaques
 
-🆕 marca o que é novo na 2.5.
+🆕 marca o que é novo na 2.6.
 
-- 🆕 **Muito mais rápido**: cada quadro exige menos da metade do trabalho do processador. Num
+- 🆕 **Menus do jogo pelo direcional**: ele vai de botão em botão, pelas listas e pelas barras
+  deslizantes. Os analógicos continuam movendo o ponteiro.
+- 🆕 **Salve o seu layout de toque num arquivo** e carregue de volta, neste aparelho ou em outro.
+- 🆕 **Mods com arquivos de mesmo nome** não se sobrescrevem mais.
+- **Muito mais rápido** (2.5): cada quadro exige menos da metade do trabalho do processador. Num
   Retroid Pocket 6 com gráficos em Muito alto, o desembarque em Omaha foi de 82 para 120 FPS, o
   limite da tela, com a mesma imagem.
-- 🆕 **Menu de ajustes dentro do jogo**: pause e aperte Y (ou toque em **Ajustes**) para mudar
+- **Menu de ajustes dentro do jogo** (2.5): pause e aperte Y (ou toque em **Ajustes**) para mudar
   a taxa de quadros, a mira, o giroscópio, a vibração e mais, sem sair da missão.
-- 🆕 **Distância dos detalhes**: árvores, sacos de areia, soldados e outros modelos podem manter
+- **Distância dos detalhes** (2.5): árvores, sacos de areia, soldados e outros modelos podem manter
   a versão detalhada 2 ou 4 vezes mais longe.
-- 🆕 **Os botões de agachar, andar devagar e inclinar ficam acesos** enquanto estão ligados, e
+- **Os botões de agachar, andar devagar e inclinar ficam acesos** (2.5) enquanto estão ligados, e
   andar não cancela mais a inclinação por toque.
 - **Steam Deck** (2.4): agora existe uma edição para Steam Deck, com mira por giroscópio, o
   trackpad como mouse, os botões traseiros e Adicionar à Steam:
@@ -200,7 +204,7 @@ Tudo abaixo foi feito para esta versão Android:
   sombras, os efeitos, as marcas de tiro e a fumaça. Uma instalação nova começa no Alto (o
   padrão do jogo), e o Muito alto é o melhor visual; se você já jogava, o Personalizado mantém o que você ajustou nos menus do
   jogo.
-- 🆕 **Distância dos detalhes**: a que distância os modelos trocam para as versões mais simples.
+- **Distância dos detalhes**: a que distância os modelos trocam para as versões mais simples.
   A do próprio jogo (o padrão), 2 ou 4 vezes mais longe. Mais longe desenha mais, então pesa
   mais em aparelhos fracos.
 - O **Brilho** tem uma página própria: uma cena dos seus saves (o jogo guarda uma imagem
@@ -249,7 +253,7 @@ Padrão (todos os botões podem ser trocados na página **Controles**):
 Agachar e andar devagar funcionam como **liga/desliga** em vez de segurar, que é mais
 confortável num portátil. **Inclinar** é segurando, como no PC; a opção **Inclinar**, na
 página Controles, faz funcionar como liga/desliga também (um toque inclina, o
-próximo volta, 🆕 e dá para andar inclinado), no controle e nos botões de toque. O Allied Assault não tem inclinação na
+próximo volta, e dá para andar inclinado), no controle e nos botões de toque. O Allied Assault não tem inclinação na
 campanha, como no PC (só no multiplayer); ligue **Inclinar na campanha do Allied Assault**, na
 página Controles, para inclinar lá também. No Spearhead e no Breakthrough, só inclina com você
 parado.
@@ -269,7 +273,8 @@ forte o tiro) ou algo explode perto. Com os controles de toque, o aparelho vibra
 jogo de PC não tem vibração.
 
 Nos menus do jogo, o analógico move o ponteiro, **A** clica, **B** / **Start** voltam e o
-direcional funciona como as setas. Depois de carregar uma fase, o ponteiro já aparece sobre o
+direcional vai de botão em botão (e pelas listas e barras). Para escolher numa lista que se
+abre, **A** abre, o direcional anda, **A** escolhe e **B** fecha. Depois de carregar uma fase, o ponteiro já aparece sobre o
 botão **Continuar**.
 
 ### Mods e traduções
@@ -352,6 +357,8 @@ ignora toques, então um toque sem querer não faz nada).
   guardar e soltar também, ocultos no começo. **Duplicar** cria mais um do botão escolhido
   (atirar dos dois lados, por exemplo), até quatro; **Remover** tira uma cópia. Arraste o painel do
   editor pelo título para alcançar o que está embaixo dele. Padrão volta tudo ao original.
+- **Salvar o layout num arquivo** e **Carregar um layout salvo** (abaixo do botão do editor)
+  guardam uma cópia do seu layout, ou o levam para outro aparelho.
 
 ![O editor de layout dos controles de toque](docs/screenshots/pt-layout.jpg)
 
